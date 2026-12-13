@@ -113,8 +113,23 @@ function escapeXml(raw: string): string {
     .replace(/'/g, '&apos;');
 }
 
+const COMMUNITY_STATIC_COVERS: Record<string, string> = {
+  'psychology-lab': '/images/communities/psychology-lab.jpg',
+  'psychology lab': '/images/communities/psychology-lab.jpg',
+};
+
+function resolveCommunityCover(community: Community): string | null {
+  return (
+    community.banner_url ??
+    community.cover_url ??
+    COMMUNITY_STATIC_COVERS[community.slug.toLowerCase()] ??
+    COMMUNITY_STATIC_COVERS[community.name.toLowerCase()] ??
+    null
+  );
+}
+
 function buildCommunityArtworkUrl(community: Community): string {
-  const uploaded = community.banner_url ?? community.cover_url;
+  const uploaded = resolveCommunityCover(community);
   if (uploaded) return uploaded;
 
   const [c1, c2] = CATEGORY_ACCENTS[community.category] ?? ['#ef4444', '#7f1d1d'];
@@ -518,8 +533,8 @@ export function CommunityDetailsPage() {
             <CommunityBanner
               name={community.name}
               category={community.category}
-              coverUrl={community.banner_url ?? community.cover_url}
-              heightClass="h-36"
+              coverUrl={resolveCommunityCover(community)}
+              heightClass="h-44 sm:h-52"
             />
             <div className="p-6 flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-xl flex flex-col gap-1.5">
