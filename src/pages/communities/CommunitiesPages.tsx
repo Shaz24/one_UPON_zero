@@ -131,6 +131,8 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'fitness-human-body': '/images/communities/fitness-human-body.jpg',
   'fitness & human body': '/images/communities/fitness-human-body.jpg',
   'fitness and human body': '/images/communities/fitness-human-body.jpg',
+  'gaming-universe': '/images/communities/gaming-universe.jpg',
+  'gaming universe': '/images/communities/gaming-universe.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
