@@ -39,6 +39,7 @@ export interface CircularCarouselProps {
   innerShade?: number;
   cornerRadius?: number;
   captions?: boolean;
+  zoom?: number;
   onChange?: (index: number) => void;
   onItemClick?: (item: CircularCarouselItem, index: number) => void;
   className?: string;
@@ -161,6 +162,7 @@ export function CircularCarousel({
   innerShade = 0.6,
   cornerRadius = 14,
   captions = true,
+  zoom = 1,
   onChange,
   onItemClick,
   className = '',
@@ -283,6 +285,7 @@ export function CircularCarousel({
     stretch: reducedMotion ? 0 : clampNum(stretch, 0, 1),
     depthFade: clampNum(depthFade, 0, 1),
     captions,
+    zoom: clampNum(zoom, 0.5, 2.2),
     reducedMotion,
   };
   const settingsRef = useRef(liveSettings);
@@ -423,7 +426,8 @@ export function CircularCarousel({
 
       const spanX = Math.max(maxX - minX, 1);
       const spanY = Math.max(maxY - minY, 1);
-      const fit = Math.min(1, availW / spanX, availH / spanY);
+      const horizFactor = s.axis === 'y' && !s.cfg.inward ? s.zoom : 1;
+      const fit = Math.min(1.25, (availW / spanX) * horizFactor, availH / spanY);
       st.fit = fit;
       st.shift = -((minY + maxY) / 2) * fit - captionSpace / 2;
       st.drop = s.axis === 'x' ? (rect.width / fit) * 0.55 + s.cardW : (rect.height / fit) * 0.55 + s.cardH;

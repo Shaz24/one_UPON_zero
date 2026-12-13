@@ -148,13 +148,13 @@ function buildCommunityArtworkUrl(community: Community): string {
     <circle cx="400" cy="140" r="150" fill="none" stroke="${c1}" stroke-opacity="0.22" stroke-width="1.5"/>
     <circle cx="400" cy="140" r="96" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1"/>
     <rect x="28" y="28" width="484" height="484" rx="22" fill="none" stroke="#ffffff" stroke-opacity="0.1"/>
-    <rect x="44" y="46" width="${Math.min(260, cat.length * 9 + 34)}" height="28" rx="14" fill="${c1}" fill-opacity="0.2" stroke="${c1}" stroke-opacity="0.5"/>
-    <text x="61" y="64" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="12" font-weight="600" letter-spacing="1.4">${cat}</text>
-    <text x="44" y="${line2 ? '260' : '285'}" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">${line1}</text>
-    ${line2 ? `<text x="44" y="308" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">${line2}</text>` : ''}
-    <line x1="44" y1="438" x2="496" y2="438" stroke="#ffffff" stroke-opacity="0.1"/>
-    <text x="44" y="476" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="13" letter-spacing="1">${members}</text>
-    <text x="496" y="476" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="13" letter-spacing="1">${channels}</text>
+    <rect x="44" y="46" width="${Math.min(290, cat.length * 10.5 + 38)}" height="32" rx="16" fill="${c1}" fill-opacity="0.22" stroke="${c1}" stroke-opacity="0.55"/>
+    <text x="63" y="67" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="14" font-weight="600" letter-spacing="1.4">${cat}</text>
+    <text x="44" y="${line2 ? '252' : '282'}" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.8">${line1}</text>
+    ${line2 ? `<text x="44" y="304" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.8">${line2}</text>` : ''}
+    <line x1="44" y1="432" x2="496" y2="432" stroke="#ffffff" stroke-opacity="0.12"/>
+    <text x="44" y="476" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="16" font-weight="600" letter-spacing="1">${members}</text>
+    <text x="496" y="476" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="16" font-weight="600" letter-spacing="1">${channels}</text>
   </svg>`;
 
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -291,14 +291,17 @@ export function CommunitiesExplorePage() {
             />
           </div>
 
-          <Card className="relative overflow-hidden p-2 sm:p-4">
-            <div className="w-full h-[460px] sm:h-[540px] relative">
+          <Card className="relative overflow-hidden p-0 sm:p-2">
+            <div className="w-full h-[520px] sm:h-[600px] relative">
               <CircularCarousel
                 items={carouselItems}
                 preset={carouselPreset}
                 intro="rise"
-                cardWidth={270}
-                aspectRatio={1}
+                cardWidth={340}
+                aspectRatio={0.92}
+                gap={18}
+                perspective={1700}
+                zoom={1.42}
                 speed={14}
                 captions
                 momentum={0.66}
