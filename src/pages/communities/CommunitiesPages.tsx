@@ -122,6 +122,9 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'history unpacked': '/images/communities/history-unpacked.jpg',
   'tech-after-hours': '/images/communities/tech-after-hours.jpg',
   'tech after hours': '/images/communities/tech-after-hours.jpg',
+  'cinema-anime-and-music': '/images/communities/cinema-anime-music.jpg',
+  'cinema, anime & music': '/images/communities/cinema-anime-music.jpg',
+  'cinema, anime and music': '/images/communities/cinema-anime-music.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
