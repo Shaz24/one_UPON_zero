@@ -16,15 +16,16 @@ export function BrandLogo({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-full overflow-hidden bg-[#0A0608] border border-[#EF4444]/40 shrink-0',
+        'inline-flex items-center justify-center shrink-0 select-none',
         sizeClass,
         className
       )}
     >
       <img
-        src="/images/logo.jpg"
+        src="/images/logo.png"
         alt="oneUPONzero logo"
-        className="w-full h-full object-cover scale-110"
+        draggable={false}
+        className="w-full h-full object-contain drop-shadow-[0_1px_3px_rgba(18,10,13,0.3)] dark:drop-shadow-[0_0_8px_rgba(239,68,68,0.28)]"
       />
     </span>
   );

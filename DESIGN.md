@@ -11,7 +11,7 @@
 
 - **Brand Name:** `oneUPONzero` (never stylized as all-caps in prose; lowercase `one`, bold cyan-blue `UPON`, outlined/violet `zero` in the hero emblem).
 - **Centerpiece Hero Logo (`/images/hero-logo.png`):** Transparent PNG featuring a glowing cyan-to-violet orbital `10` emblem above the `oneUPONzero` wordmark. Displayed without a box or background card, sized fluidly (`clamp(11.5rem, 38vw, 21rem)`) with subtle elevation shadow (`rgba(15, 23, 42, 0.3)` in Light Mode, cyan glow in Dark Mode) and gentle 3D pointer tilt on desktop hover.
-- **Compact Navbar Emblem (`/images/logo.jpg` via `BrandLogo`):** Circular badge (`28px` mobile / `32px–36px` desktop) paired with `Space Grotesk` wordmark (`oneUPONzero`).
+- **Compact Navbar Emblem (`/images/logo.png` via `BrandLogo`):** Transparent emblem (`28px` mobile / `32px–36px` desktop) paired with `Space Grotesk` wordmark (`oneUPONzero`).
 
 ---
 
