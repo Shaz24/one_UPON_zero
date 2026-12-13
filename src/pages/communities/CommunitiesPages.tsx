@@ -142,6 +142,10 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'mythology-folklore': '/images/communities/mythology-folklore.jpg',
   'mythology & folklore': '/images/communities/mythology-folklore.jpg',
   'mythology and folklore': '/images/communities/mythology-folklore.jpg',
+  'science-and-physics-circle': '/images/communities/science-physics-circle.jpg',
+  'science-physics-circle': '/images/communities/science-physics-circle.jpg',
+  'science & physics circle': '/images/communities/science-physics-circle.jpg',
+  'science and physics circle': '/images/communities/science-physics-circle.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
