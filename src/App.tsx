@@ -88,6 +88,9 @@ const SettingsPage = React.lazy(() =>
 const AdminDashboardPage = React.lazy(() =>
   import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminDashboardPage }))
 );
+const AdminModerationPage = React.lazy(() =>
+  import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminModerationPage }))
+);
 const AdminReportsPage = React.lazy(() =>
   import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminReportsPage }))
 );
@@ -254,6 +257,16 @@ export function App() {
                   <ProtectedRoute>
                     <AdminRoute>
                       <AdminDashboardPage />
+                    </AdminRoute>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/moderation"
+                element={
+                  <ProtectedRoute>
+                    <AdminRoute>
+                      <AdminModerationPage />
                     </AdminRoute>
                   </ProtectedRoute>
                 }

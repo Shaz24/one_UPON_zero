@@ -15,7 +15,9 @@ import {
   uploadAvatar,
 } from '../../services/profile.service';
 import { updatePassword } from '../../services/auth.service';
-import { listBlockedUsers, unblockUser } from '../../services/moderation.service';
+import { listBlockedUsers, listMyAppeals, listMyMediaSubmissions, unblockUser } from '../../services/moderation.service';
+import { ModerationOutcomeError, stageLabel, UploadStage } from '../../lib/mediaModeration';
+import { AppealModal, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { OpenAlexTopicModal } from '../../components/interests/OpenAlexTopicModal';
 import { LanguagePicker } from '../../components/ui/LanguagePicker';
@@ -208,7 +210,22 @@ export function SettingsPage() {
   const [customTopicOpen, setCustomTopicOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
+  const [avatarStage, setAvatarStage] = useState<UploadStage>('idle');
+  const [appealTarget, setAppealTarget] = useState<{ type: 'media' | 'profile'; id: string; reason: string } | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const { data: myMediaSubmissions = [] } = useQuery({
+    queryKey: ['my-media-submissions', user?.id],
+    queryFn: () => listMyMediaSubmissions(user!.id),
+    enabled: Boolean(user?.id),
+  });
+
+  const { data: myAppeals = [] } = useQuery({
+    queryKey: ['my-appeals', user?.id],
+    queryFn: () => listMyAppeals(user!.id),
+    enabled: Boolean(user?.id),
+  });
 
   const { data: allInterests = [] } = useQuery({
     queryKey: ['interests'],
@@ -247,6 +264,7 @@ export function SettingsPage() {
     e.preventDefault();
     if (!user) return;
     setErrorMessage(null);
+    setModError(null);
     setStatusMessage(null);
     try {
       await updateProfile(user.id, {
@@ -264,20 +282,34 @@ export function SettingsPage() {
       await refreshProfile();
       setStatusMessage('Profile and preferences updated.');
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to save profile');
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : 'Unable to save profile');
+      }
     }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !user) return;
     setErrorMessage(null);
+    setModError(null);
     try {
-      await uploadAvatar(user.id, file);
+      await uploadAvatar(user.id, file, setAvatarStage);
       await refreshProfile();
-      setStatusMessage('Profile picture updated.');
+      queryClient.invalidateQueries({ queryKey: ['my-media-submissions', user.id] });
+      setStatusMessage('Profile picture verified and updated.');
+      window.setTimeout(() => setAvatarStage('idle'), 1500);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Avatar upload failed');
+      setAvatarStage('idle');
+      queryClient.invalidateQueries({ queryKey: ['my-media-submissions', user.id] });
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : 'Avatar upload failed');
+      }
     }
   };
 
@@ -342,6 +374,9 @@ export function SettingsPage() {
           {statusMessage}
         </div>
       )}
+      {modError && (
+        <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
+      )}
       {errorMessage && (
         <div role="alert" className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-[13px] text-red-500">
           {errorMessage}
@@ -376,16 +411,21 @@ export function SettingsPage() {
 
             <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-[var(--bg-elevated)]/70 border border-[var(--border-hairline)]">
               <UserAvatar src={profile?.avatar_url} name={fullName || 'Member'} size="lg" />
-              <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] text-[13px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors">
-                <Upload className="w-4 h-4 text-[var(--accent)]" />
-                <span>Change avatar</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  onChange={handleAvatarUpload}
-                />
-              </label>
+              <div className="flex flex-col gap-1">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] text-[13px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors w-fit">
+                  <Upload className="w-4 h-4 text-[var(--accent)]" />
+                  <span>{avatarStage !== 'idle' ? stageLabel(avatarStage) : 'Change avatar'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={handleAvatarUpload}
+                  />
+                </label>
+                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                  Uploads are screened in private quarantine before becoming public.
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -632,6 +672,92 @@ export function SettingsPage() {
           ))
         )}
       </Card>
+
+      <Card className="p-6 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-[17px] font-semibold text-[var(--ink-primary)]">
+            Safety review & appeals
+          </h2>
+          {typeof profile?.violation_count === 'number' && profile.violation_count > 0 && (
+            <Badge variant="error">{profile.violation_count} policy flag(s)</Badge>
+          )}
+        </div>
+        {myMediaSubmissions.length === 0 && myAppeals.length === 0 ? (
+          <p className="text-[13px] text-[var(--ink-muted)]">
+            No held or rejected uploads on your account.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {myMediaSubmissions.slice(0, 5).map((sub) => (
+              <div
+                key={sub.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3 text-[13px]"
+              >
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-medium text-[var(--ink-primary)] capitalize">
+                    {sub.purpose.replace('_', ' ')} ({sub.media_type})
+                  </span>
+                  <span className="text-[12px] text-[var(--ink-muted)] truncate">
+                    {sub.moderation_reason || 'Safety screening recorded.'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={
+                      sub.moderation_status === 'approved'
+                        ? 'success'
+                        : sub.moderation_status === 'quarantined' || sub.moderation_status === 'pending'
+                        ? 'muted'
+                        : 'error'
+                    }
+                  >
+                    {sub.moderation_status}
+                  </Badge>
+                  {(sub.moderation_status === 'rejected' || sub.moderation_status === 'quarantined') && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        setAppealTarget({
+                          type: 'media',
+                          id: sub.id,
+                          reason: sub.moderation_reason || 'Upload flagged by automated moderation.',
+                        })
+                      }
+                    >
+                      Appeal
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+            {myAppeals.slice(0, 3).map((ap) => (
+              <div
+                key={ap.id}
+                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-hairline)] px-3 py-2 text-[12px]"
+              >
+                <span className="text-[var(--ink-secondary)] truncate">
+                  Appeal ({ap.target_type}): {ap.appeal_message}
+                </span>
+                <Badge variant={ap.status === 'approved' ? 'success' : ap.status === 'denied' ? 'error' : 'muted'}>
+                  {ap.status}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {appealTarget && (
+        <AppealModal
+          open={Boolean(appealTarget)}
+          onClose={() => setAppealTarget(null)}
+          targetType={appealTarget.type}
+          targetId={appealTarget.id}
+          originalReason={appealTarget.reason}
+          onSubmitted={() => queryClient.invalidateQueries({ queryKey: ['my-appeals', user?.id] })}
+        />
+      )}
 
       <Card className="p-6 border-red-500/30 flex flex-wrap items-center justify-between gap-4">
         <div>

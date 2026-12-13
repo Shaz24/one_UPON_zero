@@ -16,7 +16,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
 import { formatMemberLocation, mergeLanguageOptions } from '../../lib/languages';
-import { ReportCategory } from '../../types/database';
 import { AppShell } from '../../components/layout/AppShell';
 import {
   formatConnectionError,
@@ -32,7 +31,8 @@ import {
   listUserDiscussions,
   listUserJoinedCommunities,
 } from '../../services/profile.service';
-import { blockUser, submitReport } from '../../services/moderation.service';
+import { blockUser } from '../../services/moderation.service';
+import { ReportDialog } from '../../components/moderation/ModerationModals';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import {
   Badge,
@@ -40,7 +40,6 @@ import {
   Card,
   EmptyState,
   FilterChip,
-  Modal,
   PageHero,
   SegmentedTabs,
   UserAvatar,
@@ -520,9 +519,6 @@ export function ProfilePage() {
 
   const [profileTab, setProfileTab] = useState<'overview' | 'communities' | 'discussions'>('overview');
   const [reportOpen, setReportOpen] = useState(false);
-  const [reportCat, setReportCat] = useState<ReportCategory>('harassment');
-  const [reportReason, setReportReason] = useState('');
-  const [reportSent, setReportSent] = useState(false);
   const [profileConnectError, setProfileConnectError] = useState<string | null>(null);
 
   const { data: viewedProfile, isLoading } = useQuery({
@@ -609,21 +605,6 @@ export function ProfilePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['people-recommendations', user?.id] });
       navigate('/settings');
-    },
-  });
-
-  const reportMutation = useMutation({
-    mutationFn: () =>
-      submitReport({
-        reporter_id: user!.id,
-        target_type: 'user',
-        target_id: viewedProfile!.id,
-        category: reportCat,
-        reason: reportReason,
-      }),
-    onSuccess: () => {
-      setReportSent(true);
-      setReportReason('');
     },
   });
 
@@ -760,10 +741,7 @@ export function ProfilePage() {
                         size="sm"
                         variant="secondary"
                         aria-label="Report user"
-                        onClick={() => {
-                          setReportSent(false);
-                          setReportOpen(true);
-                        }}
+                        onClick={() => setReportOpen(true)}
                       >
                         <Flag className="w-4 h-4" />
                       </Button>
@@ -904,54 +882,15 @@ export function ProfilePage() {
         </div>
       )}
 
-      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title="Report user">
-        {reportSent ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-[14px] text-emerald-600 dark:text-emerald-400">
-              User report submitted for moderator review.
-            </p>
-            <Button size="sm" variant="secondary" onClick={() => setReportOpen(false)}>
-              Close
-            </Button>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              reportMutation.mutate();
-            }}
-            className="flex flex-col gap-3"
-          >
-            <select
-              value={reportCat}
-              onChange={(e) => setReportCat(e.target.value as ReportCategory)}
-              className="editorial-input px-3 py-2 text-[14px]"
-            >
-              <option value="harassment">Harassment</option>
-              <option value="hate_speech">Hate speech</option>
-              <option value="spam">Spam</option>
-              <option value="threats">Threats</option>
-              <option value="other">Other</option>
-            </select>
-            <textarea
-              rows={3}
-              required
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder="Describe the issue..."
-              className="editorial-input p-3 text-[14px]"
-            />
-            <div className="flex justify-end gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setReportOpen(false)}>
-                Cancel
-              </Button>
-              <Button size="sm" type="submit" variant="danger" disabled={reportMutation.isPending}>
-                Submit report
-              </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
+      {viewedProfile && (
+        <ReportDialog
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          targetType="user"
+          targetId={viewedProfile.id}
+          targetLabel={viewedProfile.full_name}
+        />
+      )}
     </AppShell>
   );
 }

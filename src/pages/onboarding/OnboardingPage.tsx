@@ -24,6 +24,8 @@ import { BrandLogo } from '../../components/ui/BrandLogo';
 import { LanguagePicker } from '../../components/ui/LanguagePicker';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { OpenAlexTopicModal } from '../../components/interests/OpenAlexTopicModal';
+import { ModerationOutcomeError, stageLabel, UploadStage } from '../../lib/mediaModeration';
+import { ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 
 const inputCls = 'editorial-input px-3.5 py-2.5 text-[14px]';
 
@@ -55,6 +57,8 @@ export function OnboardingPage() {
   );
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
+  const [avatarStage, setAvatarStage] = useState<UploadStage>('idle');
   const [saving, setSaving] = useState(false);
 
   const { data: interests = [] } = useQuery({
@@ -121,20 +125,29 @@ export function OnboardingPage() {
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !user) return;
     setErrorMsg(null);
+    setModError(null);
     try {
-      const url = await uploadAvatar(user.id, file);
+      const url = await uploadAvatar(user.id, file, setAvatarStage);
       setAvatarUrl(url);
       await refreshProfile();
+      window.setTimeout(() => setAvatarStage('idle'), 1500);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Image upload failed');
+      setAvatarStage('idle');
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Image upload failed');
+      }
     }
   };
 
   const handleCompleteOnboarding = async () => {
     if (!user) return;
     setErrorMsg(null);
+    setModError(null);
     setSaving(true);
     try {
       await updateProfile(user.id, {
@@ -151,7 +164,11 @@ export function OnboardingPage() {
       await refreshProfile();
       setStep(5);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save onboarding preferences');
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to save onboarding preferences');
+      }
     } finally {
       setSaving(false);
     }
@@ -216,6 +233,9 @@ export function OnboardingPage() {
             ))}
           </div>
 
+          {modError && (
+            <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
+          )}
           {errorMsg && (
             <div role="alert" className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-[13px] text-red-500">
               {errorMsg}
@@ -260,7 +280,7 @@ export function OnboardingPage() {
                           />
                         </label>
                         <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                          Optional • JPG, PNG or WebP
+                          {avatarStage !== 'idle' ? stageLabel(avatarStage) : 'Optional • JPG, PNG or WebP (moderated before publication)'}
                         </p>
                       </div>
                     </div>

@@ -78,6 +78,8 @@ export async function listCommunityMembers(communityId: string): Promise<Profile
     .filter((p): p is Profile => Boolean(p));
 }
 
+import { ModerationOutcomeError } from '../lib/mediaModeration';
+
 export async function createCommunity(payload: {
   name: string;
   slug: string;
@@ -88,11 +90,40 @@ export async function createCommunity(payload: {
   rules: string[];
   is_private: boolean;
   created_by: string;
+  banner_submission_id?: string | null;
 }): Promise<Community> {
   const supabase = getSupabaseClient();
+  const { data: fnData, error: fnErr } = await supabase.functions.invoke('moderate-text', {
+    body: {
+      action: 'upsert_community',
+      ...payload,
+    },
+  });
+
+  if (!fnErr && fnData) {
+    if (!fnData.ok) {
+      throw new ModerationOutcomeError({
+        status: fnData.status || 'rejected',
+        targetType: 'community',
+        reason: fnData.reason || fnData.error || 'Community details could not be published due to safety rules.',
+      });
+    }
+    return fnData.community as Community;
+  }
+
   const { data, error } = await supabase
     .from('communities')
-    .insert(payload)
+    .insert({
+      name: payload.name,
+      slug: payload.slug,
+      category: payload.category,
+      description: payload.description,
+      languages: payload.languages,
+      channels: payload.channels,
+      rules: payload.rules,
+      is_private: payload.is_private,
+      created_by: payload.created_by,
+    })
     .select('*')
     .single();
   if (error) throw error;

@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../integrations/supabase/client';
 import { Community, Discussion, Interest, PreferredLanguage, Profile } from '../types/database';
 import { sanitizeUserText } from '../lib/utils';
+import { ModerationOutcomeError, uploadAndModerateMedia, UploadStage } from '../lib/mediaModeration';
 
 export async function getProfileById(userId: string): Promise<Profile | null> {
   const supabase = getSupabaseClient();
@@ -145,6 +146,31 @@ export async function updateProfile(
     sanitizedPatch.conversation_topics = sanitizeUserText(sanitizedPatch.conversation_topics);
   }
 
+  const hasModeratedText =
+    sanitizedPatch.full_name !== undefined ||
+    sanitizedPatch.bio !== undefined ||
+    sanitizedPatch.conversation_topics !== undefined;
+
+  if (hasModeratedText) {
+    const { data: fnData, error: fnErr } = await supabase.functions.invoke('moderate-text', {
+      body: {
+        action: 'update_profile',
+        ...sanitizedPatch,
+      },
+    });
+    if (!fnErr && fnData) {
+      if (!fnData.ok) {
+        throw new ModerationOutcomeError({
+          status: fnData.status || 'rejected',
+          targetType: 'profile',
+          targetId: userId,
+          reason: fnData.reason || fnData.error || 'Profile update blocked by safety moderation.',
+        });
+      }
+      return fnData.profile as Profile;
+    }
+  }
+
   const { data, error } = await supabase
     .from('profiles')
     .update(sanitizedPatch)
@@ -156,27 +182,34 @@ export async function updateProfile(
   return data as Profile;
 }
 
-export async function uploadAvatar(userId: string, file: File): Promise<string> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    throw new Error('Only JPEG, PNG, and WebP images are allowed.');
+export async function uploadAvatar(
+  userId: string,
+  file: File,
+  onStageChange?: (stage: UploadStage) => void
+): Promise<string> {
+  const result = await uploadAndModerateMedia({
+    userId,
+    file,
+    purpose: 'avatar',
+    targetId: userId,
+    onStageChange,
+  });
+
+  if (result.status === 'quarantined') {
+    throw new ModerationOutcomeError({
+      status: 'quarantined',
+      submissionId: result.submissionId,
+      targetType: 'media',
+      targetId: result.submissionId,
+      reason: result.reason,
+    });
   }
-  if (file.size > 2 * 1024 * 1024) {
-    throw new Error('Image must be 2 MB or smaller.');
+
+  if (!result.publicUrl) {
+    throw new Error('Avatar URL was not returned after safety approval.');
   }
 
-  const supabase = getSupabaseClient();
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  const filePath = `${userId}/avatar-${Date.now()}.${ext}`;
-
-  const { error: uploadErr } = await supabase.storage
-    .from('avatars')
-    .upload(filePath, file, { upsert: true });
-
-  if (uploadErr) throw uploadErr;
-
-  const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
-  await updateProfile(userId, { avatar_url: data.publicUrl });
-  return data.publicUrl;
+  return result.publicUrl;
 }
 
 export async function listUserJoinedCommunities(userId: string): Promise<Community[]> {

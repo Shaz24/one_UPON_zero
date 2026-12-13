@@ -55,3 +55,24 @@ npm run lint    # ESLint checks
 2. Import repository in Vercel (Framework Preset: `Vite`, Build Command: `npm run build`, Output Directory: `dist`).
 3. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables.
 4. Add `vercel.json` or SPA rewrite rule so all routes resolve to `/index.html` for React Router.
+
+
+## AI Content Moderation & Child Safety Setup (Supabase Edge Functions)
+
+1. Run the SQL migration `supabase/migrations/202612130002_ai_content_moderation.sql` in the Supabase SQL Editor (or via `supabase db push`).
+2. Configure server-only secrets in Supabase (never in client `VITE_*` variables):
+   ```bash
+   supabase secrets set OPENAI_API_KEY=your_openai_api_key
+   # Optional dedicated CSAM & Video classifiers / escalation hooks:
+   # supabase secrets set CSAM_HASH_BLOCKLIST="sha256_1,sha256_2"
+   # supabase secrets set CSAM_CLASSIFIER_ENDPOINT="https://..." CSAM_CLASSIFIER_KEY="..."
+   # supabase secrets set CSAM_ESCALATION_WEBHOOK="https://..."
+   # supabase secrets set VIDEO_CLASSIFIER_ENDPOINT="https://..." VIDEO_CLASSIFIER_KEY="..."
+   ```
+3. Deploy the Edge Functions:
+   ```bash
+   supabase functions deploy moderate-text
+   supabase functions deploy moderate-media
+   supabase functions deploy admin-moderate
+   ```
+4. All unmoderated media uploads are held in the private `quarantine-uploads` bucket until approved and promoted by `moderate-media` or `admin-moderate`. If the moderation API is unreachable or unconfigured, uploads fail closed in private quarantine until reviewed by a moderator at `/admin/moderation`.

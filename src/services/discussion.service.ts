@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../integrations/supabase/client';
 import { Discussion, DiscussionComment } from '../types/database';
 import { sanitizeUserText } from '../lib/utils';
+import { ModerationOutcomeError } from '../lib/mediaModeration';
 
 export async function listDiscussions(params: {
   communityId?: string;
@@ -98,19 +99,51 @@ export async function createDiscussion(payload: {
   title: string;
   content: string;
   tags: string[];
+  media_submission_ids?: string[];
 }): Promise<Discussion> {
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase
-    .from('discussions')
-    .insert({
-      ...payload,
-      title: sanitizeUserText(payload.title),
-      content: sanitizeUserText(payload.content),
-    })
-    .select('*')
-    .single();
-  if (error) throw error;
-  return data as Discussion;
+  const cleanTitle = sanitizeUserText(payload.title);
+  const cleanContent = sanitizeUserText(payload.content);
+
+  const { data, error: fnErr } = await supabase.functions.invoke('moderate-text', {
+    body: {
+      action: 'create_discussion',
+      community_id: payload.community_id,
+      channel: payload.channel,
+      title: cleanTitle,
+      content: cleanContent,
+      tags: payload.tags,
+      media_submission_ids: payload.media_submission_ids ?? [],
+    },
+  });
+
+  if (fnErr || !data) {
+    // Fail closed: do NOT publish publicly. Persist strictly in pending/quarantined state via DB trigger.
+    const { data: pendingRow, error: insErr } = await supabase
+      .from('discussions')
+      .insert({
+        community_id: payload.community_id,
+        author_id: payload.author_id,
+        channel: payload.channel,
+        title: cleanTitle,
+        content: cleanContent,
+        tags: payload.tags,
+      })
+      .select('*, author:profiles!discussions_author_id_fkey(*), community:communities(*)')
+      .single();
+    if (insErr) throw insErr;
+    return pendingRow as Discussion;
+  }
+
+  if (!data.ok) {
+    throw new ModerationOutcomeError({
+      status: data.status || 'rejected',
+      targetType: 'discussion',
+      reason: data.reason || data.error || 'Discussion could not be published due to safety guidelines.',
+    });
+  }
+
+  return data.discussion as Discussion;
 }
 
 export async function updateDiscussion(
@@ -118,17 +151,40 @@ export async function updateDiscussion(
   payload: { title: string; content: string }
 ): Promise<Discussion> {
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase
-    .from('discussions')
-    .update({
-      title: sanitizeUserText(payload.title),
-      content: sanitizeUserText(payload.content),
-    })
-    .eq('id', discussionId)
-    .select('*')
-    .single();
-  if (error) throw error;
-  return data as Discussion;
+  const cleanTitle = sanitizeUserText(payload.title);
+  const cleanContent = sanitizeUserText(payload.content);
+
+  const { data, error: fnErr } = await supabase.functions.invoke('moderate-text', {
+    body: {
+      action: 'update_discussion',
+      discussion_id: discussionId,
+      title: cleanTitle,
+      content: cleanContent,
+    },
+  });
+
+  if (fnErr || !data) {
+    // Fail closed via DB trigger -> resets moderation_status = 'pending' until scanned
+    const { data: row, error } = await supabase
+      .from('discussions')
+      .update({ title: cleanTitle, content: cleanContent })
+      .eq('id', discussionId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return row as Discussion;
+  }
+
+  if (!data.ok) {
+    throw new ModerationOutcomeError({
+      status: data.status || 'rejected',
+      targetType: 'discussion',
+      targetId: discussionId,
+      reason: data.reason || data.error || 'Edited text could not be published.',
+    });
+  }
+
+  return data.discussion as Discussion;
 }
 
 export async function deleteDiscussion(discussionId: string) {
@@ -197,17 +253,43 @@ export async function createComment(payload: {
 }): Promise<DiscussionComment> {
   const supabase = getSupabaseClient();
   const clampedDepth = Math.min(3, Math.max(0, payload.depth));
-  const { data, error } = await supabase
-    .from('discussion_comments')
-    .insert({
-      ...payload,
+  const cleanContent = sanitizeUserText(payload.content);
+
+  const { data, error: fnErr } = await supabase.functions.invoke('moderate-text', {
+    body: {
+      action: 'create_comment',
+      discussion_id: payload.discussion_id,
+      parent_id: payload.parent_id,
       depth: clampedDepth,
-      content: sanitizeUserText(payload.content),
-    })
-    .select('*')
-    .single();
-  if (error) throw error;
-  return data as DiscussionComment;
+      content: cleanContent,
+    },
+  });
+
+  if (fnErr || !data) {
+    const { data: row, error } = await supabase
+      .from('discussion_comments')
+      .insert({
+        discussion_id: payload.discussion_id,
+        author_id: payload.author_id,
+        parent_id: payload.parent_id,
+        depth: clampedDepth,
+        content: cleanContent,
+      })
+      .select('*, author:profiles!discussion_comments_author_id_fkey(*)')
+      .single();
+    if (error) throw error;
+    return row as DiscussionComment;
+  }
+
+  if (!data.ok) {
+    throw new ModerationOutcomeError({
+      status: data.status || 'rejected',
+      targetType: 'comment',
+      reason: data.reason || data.error || 'Comment could not be posted due to community safety guidelines.',
+    });
+  }
+
+  return data.comment as DiscussionComment;
 }
 
 export async function toggleCommentReaction(

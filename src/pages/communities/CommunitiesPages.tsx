@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Compass, MessageSquarePlus, Search, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, Compass, Flag, MessageSquarePlus, Search, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
+import { MediaAttachmentPicker, ModerationFeedbackBanner, ReportDialog } from '../../components/moderation/ModerationModals';
 import { AppShell } from '../../components/layout/AppShell';
 import { PublicLayout } from '../../components/layout/PublicLayout';
 import {
@@ -261,6 +263,9 @@ export function CommunityDetailsPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [channel, setChannel] = useState('# general');
+  const [mediaItems, setMediaItems] = useState<UploadedMediaResult[]>([]);
+  const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const { data: community, isLoading } = useQuery({
     queryKey: ['community', id, user?.id],
@@ -306,13 +311,21 @@ export function CommunityDetailsPage() {
         title,
         content,
         tags: [community!.category],
+        media_submission_ids: mediaItems.map((m) => m.submissionId),
       }),
     onSuccess: (created) => {
+      setModError(null);
       queryClient.invalidateQueries({ queryKey: ['discussions'] });
       setTitle('');
       setContent('');
+      setMediaItems([]);
       setComposerOpen(false);
       navigate(`/discussions/${created.id}`);
+    },
+    onError: (err) => {
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      }
     },
   });
 
@@ -379,7 +392,7 @@ export function CommunityDetailsPage() {
             <CommunityBanner
               name={community.name}
               category={community.category}
-              coverUrl={community.cover_url}
+              coverUrl={community.banner_url ?? community.cover_url}
               heightClass="h-36"
             />
             <div className="p-6 flex flex-wrap items-start justify-between gap-4">
@@ -416,6 +429,16 @@ export function CommunityDetailsPage() {
                   <MessageSquarePlus className="w-4 h-4" />
                   <span>New post</span>
                 </Button>
+                {user && (
+                  <Button
+                    variant="secondary"
+                    aria-label="Report community"
+                    onClick={() => setReportOpen(true)}
+                  >
+                    <Flag className="w-4 h-4" />
+                    <span>Report</span>
+                  </Button>
+                )}
               </div>
             </div>
           </Card>
@@ -483,6 +506,9 @@ export function CommunityDetailsPage() {
                 placeholder="Discussion title"
                 className="editorial-input px-3.5 py-2.5 text-[14px]"
               />
+              {modError && (
+                <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
+              )}
               <textarea
                 rows={4}
                 required
@@ -491,16 +517,29 @@ export function CommunityDetailsPage() {
                 placeholder="Write your thoughts..."
                 className="editorial-input p-3 text-[14px]"
               />
+              <MediaAttachmentPicker
+                items={mediaItems}
+                onChange={setMediaItems}
+                associatedText={`${title}\n${content}`}
+              />
               <div className="flex justify-end gap-2.5">
                 <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" disabled={createMutation.isPending}>
-                  Publish
+                  {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
                 </Button>
               </div>
             </form>
           </Modal>
+
+          <ReportDialog
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+            targetType="community"
+            targetId={community.id}
+            targetLabel={community.name}
+          />
         </>
       )}
     </AppShell>

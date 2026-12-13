@@ -11,6 +11,8 @@ import { discussionSchema } from '../../lib/validators';
 import { joinCommunity, leaveCommunity, listCommunities } from '../../services/community.service';
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
+import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
+import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import {
   Badge,
   Button,
@@ -31,6 +33,8 @@ export function DiscoverPage() {
   const [selectedInterest, setSelectedInterest] = useState<string>('All');
   const [searchInput, setSearchInput] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [mediaItems, setMediaItems] = useState<UploadedMediaResult[]>([]);
+  const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
 
   const { data: communities = [] } = useQuery({
     queryKey: ['communities', user?.id],
@@ -69,18 +73,35 @@ export function DiscoverPage() {
   const activeCommunityObj = communities.find((c) => c.id === selectedCommunityId) ?? communities[0];
 
   const onCreateDiscussion = async (values: NewDiscussionForm) => {
-    const created = await createDiscussion({
-      community_id: values.community_id,
-      author_id: user!.id,
-      channel: values.channel,
-      title: values.title,
-      content: values.content,
-      tags: values.tags,
-    });
-    queryClient.invalidateQueries({ queryKey: ['discussions'] });
-    reset();
-    setComposerOpen(false);
-    navigate(`/discussions/${created.id}`);
+    setModError(null);
+    try {
+      const created = await createDiscussion({
+        community_id: values.community_id,
+        author_id: user!.id,
+        channel: values.channel,
+        title: values.title,
+        content: values.content,
+        tags: values.tags,
+        media_submission_ids: mediaItems.map((m) => m.submissionId),
+      });
+      queryClient.invalidateQueries({ queryKey: ['discussions'] });
+      reset();
+      setMediaItems([]);
+      setComposerOpen(false);
+      navigate(`/discussions/${created.id}`);
+    } catch (err) {
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      } else {
+        setModError(
+          new ModerationOutcomeError({
+            status: 'rejected',
+            targetType: 'discussion',
+            reason: err instanceof Error ? err.message : 'Unable to publish discussion.',
+          })
+        );
+      }
+    }
   };
 
   const userInterestNames = useMemo(
@@ -322,6 +343,16 @@ export function DiscoverPage() {
               <span className="text-[12px] text-red-500">{errors.content.message}</span>
             )}
           </label>
+
+          {modError && (
+            <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
+          )}
+
+          <MediaAttachmentPicker
+            items={mediaItems}
+            onChange={setMediaItems}
+            associatedText={`${watch('title') ?? ''}\n${watch('content') ?? ''}`}
+          />
 
           <div className="flex justify-end gap-2.5 pt-2">
             <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>

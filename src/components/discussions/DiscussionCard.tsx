@@ -10,17 +10,18 @@ import {
   Share2,
   Trash2,
 } from 'lucide-react';
-import { Discussion, ReportCategory } from '../../types/database';
+import { Discussion } from '../../types/database';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatRelativeTime } from '../../lib/utils';
+import { ModerationOutcomeError } from '../../lib/mediaModeration';
 import {
   deleteDiscussion,
   toggleDiscussionReaction,
   updateDiscussion,
 } from '../../services/discussion.service';
-import { submitReport } from '../../services/moderation.service';
 import { Badge, Button, Card, Modal, UserAvatar } from '../ui/primitives';
 import { LinkedText } from '../ui/LinkedText';
+import { ModerationFeedbackBanner, ReportDialog } from '../moderation/ModerationModals';
 
 export function DiscussionCard({
   discussion,
@@ -38,10 +39,8 @@ export function DiscussionCard({
   const [editOpen, setEditOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(discussion.title);
   const [editContent, setEditContent] = useState(discussion.content);
+  const [editModError, setEditModError] = useState<ModerationOutcomeError | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
-  const [reportCat, setReportCat] = useState<ReportCategory>('spam');
-  const [reportReason, setReportReason] = useState('');
-  const [reportSent, setReportSent] = useState(false);
 
   const isAuthor = user?.id === discussion.author_id;
 
@@ -57,9 +56,15 @@ export function DiscussionCard({
   const editMutation = useMutation({
     mutationFn: () => updateDiscussion(discussion.id, { title: editTitle, content: editContent }),
     onSuccess: () => {
+      setEditModError(null);
       queryClient.invalidateQueries({ queryKey: ['discussions'] });
       queryClient.invalidateQueries({ queryKey: ['discussion', discussion.id] });
       setEditOpen(false);
+    },
+    onError: (err) => {
+      if (err instanceof ModerationOutcomeError) {
+        setEditModError(err);
+      }
     },
   });
 
@@ -68,21 +73,6 @@ export function DiscussionCard({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['discussions'] });
       onDeleted?.();
-    },
-  });
-
-  const reportMutation = useMutation({
-    mutationFn: () =>
-      submitReport({
-        reporter_id: user!.id,
-        target_type: 'discussion',
-        target_id: discussion.id,
-        category: reportCat,
-        reason: reportReason,
-      }),
-    onSuccess: () => {
-      setReportSent(true);
-      setReportReason('');
     },
   });
 
@@ -167,10 +157,7 @@ export function DiscussionCard({
                 variant="tertiary"
                 size="icon"
                 aria-label="Report discussion"
-                onClick={() => {
-                  setReportSent(false);
-                  setReportOpen(true);
-                }}
+                onClick={() => setReportOpen(true)}
                 className="w-8 h-8 text-[var(--ink-muted)]"
               >
                 <Flag className="w-3.5 h-3.5" />
@@ -192,6 +179,12 @@ export function DiscussionCard({
             </Link>
           )}
 
+          {(discussion.moderation_status === 'quarantined' || discussion.moderation_status === 'pending') && (
+            <Badge variant="muted" className="w-fit text-amber-400 border-amber-500/30">
+              Private until moderator safety review completes
+            </Badge>
+          )}
+
           <p
             className={`text-[14.5px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words ${
               expanded ? 'max-w-[68ch]' : 'line-clamp-3'
@@ -199,6 +192,32 @@ export function DiscussionCard({
           >
             <LinkedText text={discussion.content} />
           </p>
+
+          {Array.isArray(discussion.media_items) && discussion.media_items.length > 0 && (
+            <div className={`grid gap-2.5 pt-1 ${discussion.media_items.length === 1 ? 'grid-cols-1 max-w-xl' : 'grid-cols-1 sm:grid-cols-2'}`}>
+              {discussion.media_items
+                .filter((m) => m.public_url)
+                .map((m) =>
+                  m.media_type === 'video' ? (
+                    <video
+                      key={m.id}
+                      src={m.public_url}
+                      controls
+                      preload="metadata"
+                      className="w-full max-h-80 rounded-xl border border-[var(--border-hairline)] bg-black"
+                    />
+                  ) : (
+                    <img
+                      key={m.id}
+                      src={m.public_url}
+                      alt={discussion.title}
+                      loading="lazy"
+                      className="w-full max-h-80 object-cover rounded-xl border border-[var(--border-hairline)]"
+                    />
+                  )
+                )}
+            </div>
+          )}
 
           {discussion.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -263,6 +282,9 @@ export function DiscussionCard({
           }}
           className="flex flex-col gap-4"
         >
+          {editModError && (
+            <ModerationFeedbackBanner error={editModError} onClear={() => setEditModError(null)} />
+          )}
           <input
             type="text"
             required
@@ -288,63 +310,13 @@ export function DiscussionCard({
         </form>
       </Modal>
 
-      <Modal
+      <ReportDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}
-        title="Report discussion"
-        subtitle="Select a category for moderator review."
-      >
-        {reportSent ? (
-          <div className="flex flex-col gap-4">
-            <p className="text-[14px] text-emerald-600 dark:text-emerald-400">
-              Report submitted. Moderators will review this thread shortly.
-            </p>
-            <div className="flex justify-end">
-              <Button size="sm" variant="secondary" onClick={() => setReportOpen(false)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              reportMutation.mutate();
-            }}
-            className="flex flex-col gap-4"
-          >
-            <select
-              value={reportCat}
-              onChange={(e) => setReportCat(e.target.value as ReportCategory)}
-              className="editorial-input px-3 py-2.5 text-[14px]"
-            >
-              <option value="spam">Spam</option>
-              <option value="harassment">Harassment</option>
-              <option value="hate_speech">Hate speech</option>
-              <option value="misinformation">Misinformation</option>
-              <option value="inappropriate_content">Inappropriate content</option>
-              <option value="threats">Threats</option>
-              <option value="other">Other</option>
-            </select>
-            <textarea
-              rows={3}
-              required
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder="Briefly describe the issue..."
-              className="editorial-input p-3 text-[14px]"
-            />
-            <div className="flex justify-end gap-2.5">
-              <Button variant="secondary" size="sm" onClick={() => setReportOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="danger" size="sm" disabled={reportMutation.isPending}>
-                Submit report
-              </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
+        targetType="discussion"
+        targetId={discussion.id}
+        targetLabel={discussion.title}
+      />
     </Card>
   );
 }

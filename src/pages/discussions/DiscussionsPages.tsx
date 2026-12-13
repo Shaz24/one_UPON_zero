@@ -17,6 +17,8 @@ import {
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { CommentTree } from '../../components/discussions/CommentTree';
 import { Button, Card, EmptyState, Modal, PageHero, SegmentedTabs } from '../../components/ui/primitives';
+import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
+import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 
 export function DiscussionsFeedPage() {
   const { user } = useAuth();
@@ -31,6 +33,8 @@ export function DiscussionsFeedPage() {
   const [communityId, setCommunityId] = useState('');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [mediaItems, setMediaItems] = useState<UploadedMediaResult[]>([]);
+  const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
 
   const { data: communities = [] } = useQuery({
     queryKey: ['communities', user?.id],
@@ -57,13 +61,21 @@ export function DiscussionsFeedPage() {
         title,
         content,
         tags: [],
+        media_submission_ids: mediaItems.map((m) => m.submissionId),
       }),
     onSuccess: (created) => {
+      setModError(null);
       queryClient.invalidateQueries({ queryKey: ['discussions'] });
       setTitle('');
       setContent('');
+      setMediaItems([]);
       setComposerOpen(false);
       navigate(`/discussions/${created.id}`);
+    },
+    onError: (err) => {
+      if (err instanceof ModerationOutcomeError) {
+        setModError(err);
+      }
     },
   });
 
@@ -149,6 +161,9 @@ export function DiscussionsFeedPage() {
             placeholder="Discussion title"
             className="editorial-input px-3.5 py-2.5 text-[14px]"
           />
+          {modError && (
+            <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
+          )}
           <textarea
             rows={4}
             required
@@ -157,12 +172,17 @@ export function DiscussionsFeedPage() {
             placeholder="Share your perspective..."
             className="editorial-input p-3 text-[14px]"
           />
+          <MediaAttachmentPicker
+            items={mediaItems}
+            onChange={setMediaItems}
+            associatedText={`${title}\n${content}`}
+          />
           <div className="flex justify-end gap-2.5">
             <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={createMutation.isPending}>
-              Publish
+              {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
             </Button>
           </div>
         </form>
@@ -178,6 +198,7 @@ export function DiscussionDetailPage() {
   const queryClient = useQueryClient();
 
   const [replyContent, setReplyContent] = useState('');
+  const [replyModError, setReplyModError] = useState<ModerationOutcomeError | null>(null);
 
   const { data: discussion, isLoading } = useQuery({
     queryKey: ['discussion', id, user?.id],
@@ -203,9 +224,15 @@ export function DiscussionDetailPage() {
         content: replyContent,
       }),
     onSuccess: () => {
+      setReplyModError(null);
       queryClient.invalidateQueries({ queryKey: ['comments', id] });
       queryClient.invalidateQueries({ queryKey: ['discussion', id] });
       setReplyContent('');
+    },
+    onError: (err) => {
+      if (err instanceof ModerationOutcomeError) {
+        setReplyModError(err);
+      }
     },
   });
 
@@ -250,6 +277,9 @@ export function DiscussionDetailPage() {
                 }}
                 className="flex flex-col gap-3"
               >
+                {replyModError && (
+                  <ModerationFeedbackBanner error={replyModError} onClear={() => setReplyModError(null)} />
+                )}
                 <textarea
                   rows={3}
                   required
