@@ -120,6 +120,8 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'ai explorers': '/images/communities/ai-explorers.jpg',
   'history-unpacked': '/images/communities/history-unpacked.jpg',
   'history unpacked': '/images/communities/history-unpacked.jpg',
+  'tech-after-hours': '/images/communities/tech-after-hours.jpg',
+  'tech after hours': '/images/communities/tech-after-hours.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
