@@ -150,6 +150,8 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'space-the-unknown': '/images/communities/space-the-unknown.jpg',
   'space & the unknown': '/images/communities/space-the-unknown.jpg',
   'space and the unknown': '/images/communities/space-the-unknown.jpg',
+  'philosophy-corner': '/images/communities/philosophy-corner.jpg',
+  'philosophy corner': '/images/communities/philosophy-corner.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
