@@ -206,7 +206,7 @@ export function DiscoverPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {recommendedCommunities.slice(0, 2).map((c) => (
             <Card key={c.id} interactive className="overflow-hidden flex flex-col justify-between">
-              <div className="h-1.5 w-full bg-gradient-to-r from-[#38BDF8]/70 via-[#3B82F6]/70 to-[#A855F7]/70" />
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#FB7185]/80 via-[#EF4444]/80 to-[#991B1B]/80" />
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-start justify-between gap-2">

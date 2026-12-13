@@ -210,7 +210,7 @@ export function AppShell({
               <span className="truncate">{item.label}</span>
             </span>
             {typeof item.badge === 'number' && item.badge > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#3B82F6] dark:from-[#38BDF8] dark:to-[#60A5FA] text-white dark:text-[#050811] keep-white font-mono text-[10.5px] font-semibold tabular-nums">
+              <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#DC2626] to-[#E11D48] dark:from-[#EF4444] dark:to-[#E11D48] text-white keep-white font-mono text-[10.5px] font-semibold tabular-nums">
                 {item.badge}
               </span>
             )}
@@ -313,7 +313,7 @@ export function AppShell({
       {/* Subtle Reactive Ambient FluxLines Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
         <FluxLines
-          colors={isLight ? ['#2563EB', '#0EA5E9', '#7C3AED'] : ['#38BDF8', '#3B82F6', '#A855F7']}
+          colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
           lightMode={isLight}
           glow={isLight ? 1.15 : 1.4}
           rimWidth={0.18}
@@ -393,7 +393,7 @@ export function AppShell({
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-[18px] rounded-full bg-gradient-to-r from-[#2563EB] to-[#3B82F6] dark:from-[#38BDF8] dark:to-[#60A5FA] text-white dark:text-[#050811] keep-white font-mono text-[10px] font-semibold flex items-center justify-center tabular-nums shadow-sm">
+                <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-[18px] rounded-full bg-gradient-to-r from-[#DC2626] to-[#E11D48] dark:from-[#EF4444] dark:to-[#E11D48] text-white keep-white font-mono text-[10px] font-semibold flex items-center justify-center tabular-nums shadow-sm">
                   {unreadCount}
                 </span>
               )}
@@ -574,7 +574,7 @@ export function AppShell({
                   className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 group"
                 >
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#A855F7] shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-[#FB7185] to-[#DC2626] shrink-0" />
                     <span className="text-[13px] text-[var(--ink-secondary)] group-hover:text-[var(--accent)] truncate transition-colors">
                       {c.name}
                     </span>
@@ -611,12 +611,12 @@ export function AppShell({
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <span className="absolute -top-[1px] w-7 h-[2px] rounded-full bg-gradient-to-r from-[#38BDF8] to-[#A855F7]" />
+                    <span className="absolute -top-[1px] w-7 h-[2px] rounded-full bg-gradient-to-r from-[#FB7185] to-[#DC2626]" />
                   )}
                   <span className="relative">
                     <IconComp className="w-5 h-5" />
                     {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="absolute -top-1 -right-2 px-1 min-w-[14px] h-[14px] rounded-full bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-[#050811] keep-white font-mono text-[9px] font-bold flex items-center justify-center">
+                      <span className="absolute -top-1 -right-2 px-1 min-w-[14px] h-[14px] rounded-full bg-[#DC2626] dark:bg-[#EF4444] text-white keep-white font-mono text-[9px] font-bold flex items-center justify-center">
                         {item.badge}
                       </span>
                     )}

@@ -49,7 +49,7 @@ function AuthShell({
       <aside className="hidden lg:flex flex-col justify-between p-12 border-r border-[var(--border-hairline)] bg-[var(--bg-card)]/65 backdrop-blur-xl relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <FluxLines
-            colors={isLight ? ['#2563EB', '#0EA5E9', '#7C3AED'] : ['#38BDF8', '#3B82F6', '#A855F7']}
+            colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
             lightMode={isLight}
             glow={isLight ? 1.25 : 1.65}
             rimWidth={0.2}
@@ -64,7 +64,7 @@ function AuthShell({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#38BDF8]/12 to-[#A855F7]/12 blur-3xl"
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#EF4444]/14 to-[#991B1B]/14 blur-3xl"
         />
 
         <div className="relative flex items-center justify-between">
@@ -81,7 +81,7 @@ function AuthShell({
           <img
             src="/images/hero-logo.png"
             alt="oneUPONzero"
-            className="w-28 h-auto object-contain select-none drop-shadow-[0_2px_10px_rgba(15,23,42,0.28)] dark:drop-shadow-[0_8px_24px_rgba(56,189,248,0.24)]"
+            className="w-28 h-auto object-contain select-none drop-shadow-[0_2px_10px_rgba(18,10,13,0.28)] dark:drop-shadow-[0_8px_24px_rgba(239,68,68,0.26)]"
           />
 
           <div className="flex flex-col gap-2.5">
@@ -90,7 +90,7 @@ function AuthShell({
             </p>
             <h2 className="font-display text-[36px] leading-[1.12] font-semibold text-[var(--ink-primary)]">
               Find your kind of{' '}
-              <span className="bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#B91C1C] bg-clip-text text-transparent">
                 curious.
               </span>
             </h2>
@@ -140,7 +140,7 @@ function AuthShell({
         <Card className="w-full max-w-md overflow-hidden">
           <div
             aria-hidden="true"
-            className="h-[2px] w-full bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]"
+            className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
           />
           <div className="p-6 sm:p-8 flex flex-col gap-6">
             <div className="flex flex-col gap-1.5">

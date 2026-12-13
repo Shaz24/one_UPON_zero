@@ -3,43 +3,43 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f4f7fc;
-  --bg-card: rgba(255, 255, 255, 0.94);
-  --bg-elevated: #edf2fa;
-  --bg-subtle: #e5ecf6;
-  --bg-glass: rgba(255, 255, 255, 0.8);
-  --border-hairline: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(37, 99, 235, 0.22);
-  --ink-primary: #0b1221;
-  --ink-secondary: #334155;
-  --ink-muted: #64748b;
-  --accent: #2563eb;
-  --accent-strong: #1d4ed8;
-  --accent-2: #0ea5e9;
-  --accent-3: #7c3aed;
-  --accent-soft: rgba(37, 99, 235, 0.09);
-  --accent-border: rgba(37, 99, 235, 0.24);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(37, 99, 235, 0.05);
+  --bg-canvas: #faf8f9;
+  --bg-card: rgba(255, 255, 255, 0.95);
+  --bg-elevated: #f3ecee;
+  --bg-subtle: #ece3e6;
+  --bg-glass: rgba(255, 255, 255, 0.84);
+  --border-hairline: rgba(24, 16, 20, 0.08);
+  --border-strong: rgba(220, 38, 38, 0.28);
+  --ink-primary: #120a0d;
+  --ink-secondary: #3b2d32;
+  --ink-muted: #756269;
+  --accent: #dc2626;
+  --accent-strong: #b91c1c;
+  --accent-2: #e11d48;
+  --accent-3: #991b1b;
+  --accent-soft: rgba(220, 38, 38, 0.09);
+  --accent-border: rgba(220, 38, 38, 0.25);
+  --shadow-card: 0 1px 2px rgba(18, 10, 13, 0.04), 0 10px 28px rgba(185, 28, 28, 0.05);
 }
 
 html.dark {
-  --bg-canvas: #050811;
-  --bg-card: rgba(13, 19, 34, 0.88);
-  --bg-elevated: #111a2e;
-  --bg-subtle: #0c1324;
-  --bg-glass: rgba(7, 11, 22, 0.82);
-  --border-hairline: rgba(148, 163, 184, 0.12);
-  --border-strong: rgba(56, 189, 248, 0.28);
-  --ink-primary: #f8fafc;
-  --ink-secondary: #cbd5e1;
-  --ink-muted: #8ea0b8;
-  --accent: #38bdf8;
-  --accent-strong: #0ea5e9;
-  --accent-2: #60a5fa;
-  --accent-3: #a78bfa;
-  --accent-soft: rgba(56, 189, 248, 0.12);
-  --accent-border: rgba(56, 189, 248, 0.28);
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 36px rgba(0, 0, 0, 0.38);
+  --bg-canvas: #060507;
+  --bg-card: rgba(15, 11, 14, 0.9);
+  --bg-elevated: #171115;
+  --bg-subtle: #110c10;
+  --bg-glass: rgba(8, 6, 8, 0.84);
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(239, 68, 68, 0.34);
+  --ink-primary: #faf7f8;
+  --ink-secondary: #d6ccd0;
+  --ink-muted: #9d8e94;
+  --accent: #ef4444;
+  --accent-strong: #dc2626;
+  --accent-2: #fb7185;
+  --accent-3: #991b1b;
+  --accent-soft: rgba(239, 68, 68, 0.13);
+  --accent-border: rgba(239, 68, 68, 0.32);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 14px 36px rgba(0, 0, 0, 0.52);
 }
 
 @layer base {
@@ -77,40 +77,40 @@ html.dark {
 .atmos-grid-bg {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.11), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 85% 15%, rgba(167, 139, 250, 0.08), transparent 60%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(220, 38, 38, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 85% 15%, rgba(153, 27, 27, 0.1), transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
 html.light .atmos-grid-bg {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(37, 99, 235, 0.07), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 85% 15%, rgba(124, 58, 237, 0.05), transparent 60%),
-    linear-gradient(to right, rgba(37, 99, 235, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(220, 38, 38, 0.065), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 85% 15%, rgba(190, 18, 60, 0.045), transparent 60%),
+    linear-gradient(to right, rgba(220, 38, 38, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 38, 38, 0.04) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
 .observatory-backdrop {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 70% 35% at 25% 0%, rgba(56, 189, 248, 0.08), transparent 60%),
-    radial-gradient(ellipse 55% 30% at 85% 5%, rgba(167, 139, 250, 0.07), transparent 55%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+    radial-gradient(ellipse 70% 35% at 25% 0%, rgba(220, 38, 38, 0.1), transparent 60%),
+    radial-gradient(ellipse 55% 30% at 85% 5%, rgba(153, 27, 27, 0.08), transparent 55%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 52px 52px, 52px 52px;
 }
 
 html.light .observatory-backdrop {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 70% 35% at 25% 0%, rgba(37, 99, 235, 0.055), transparent 60%),
-    radial-gradient(ellipse 55% 30% at 85% 5%, rgba(124, 58, 237, 0.045), transparent 55%),
-    linear-gradient(to right, rgba(37, 99, 235, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.032) 1px, transparent 1px);
+    radial-gradient(ellipse 70% 35% at 25% 0%, rgba(220, 38, 38, 0.055), transparent 60%),
+    radial-gradient(ellipse 55% 30% at 85% 5%, rgba(190, 18, 60, 0.04), transparent 55%),
+    linear-gradient(to right, rgba(220, 38, 38, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 38, 38, 0.03) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 52px 52px, 52px 52px;
 }
 
@@ -129,13 +129,13 @@ html.light .observatory-backdrop {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Backwards-compatible Light Mode overrides for any residual utility classes */
+/* Backwards-compatible Light Mode overrides */
 html.light .text-white:not(.keep-white) {
-  color: #0b1221 !important;
+  color: #120a0d !important;
 }
 
 html.light dialog::backdrop {
-  background-color: rgba(15, 23, 42, 0.35);
+  background-color: rgba(18, 10, 13, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

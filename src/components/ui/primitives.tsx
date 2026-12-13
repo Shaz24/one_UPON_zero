@@ -9,7 +9,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white keep-white border border-blue-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_rgba(37,99,235,0.22)] dark:from-[#38BDF8] dark:to-[#60A5FA] dark:hover:from-[#7DD3FC] dark:hover:to-[#93C5FD] dark:text-[#050811] dark:border-white/25 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_16px_rgba(56,189,248,0.2)] font-semibold focus-visible:ring-[var(--accent)]',
+          'bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#E11D48] hover:from-[#991B1B] hover:via-[#B91C1C] hover:to-[#BE123C] text-white keep-white border border-red-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(220,38,38,0.22)] dark:from-[#EF4444] dark:via-[#DC2626] dark:to-[#E11D48] dark:hover:from-[#F87171] dark:hover:via-[#EF4444] dark:hover:to-[#F43F5E] dark:text-white dark:border-white/20 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_16px_rgba(239,68,68,0.24)] font-semibold focus-visible:ring-[var(--accent)]',
         secondary:
           'bg-[var(--bg-card)] text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] focus-visible:ring-[var(--accent)]',
         tertiary:
@@ -105,11 +105,11 @@ export function PageHero({
     >
       <div
         aria-hidden="true"
-        className="h-[2px] w-full bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]"
+        className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-12 w-64 h-48 rounded-full bg-gradient-to-br from-[#38BDF8]/12 to-[#A855F7]/10 blur-3xl"
+        className="pointer-events-none absolute -top-20 -right-12 w-64 h-48 rounded-full bg-gradient-to-br from-[#EF4444]/14 to-[#991B1B]/12 blur-3xl"
       />
       <div className="relative p-5 sm:p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -275,7 +275,7 @@ export function UserAvatar({
     <span
       aria-label={name}
       className={cn(
-        'inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#38BDF8]/15 via-[#3B82F6]/15 to-[#A855F7]/20 text-[var(--accent)] border border-[var(--accent-border)] font-display font-semibold shrink-0',
+        'inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#EF4444]/15 via-[#DC2626]/15 to-[#991B1B]/25 text-[var(--accent)] border border-[var(--accent-border)] font-display font-semibold shrink-0',
         sizeClass,
         className
       )}
@@ -355,7 +355,7 @@ export function EmptyState({
 }) {
   return (
     <Card className="p-10 flex flex-col items-center text-center gap-3.5">
-      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#38BDF8]/15 to-[#A855F7]/15 border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent)]">
+      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#EF4444]/15 to-[#991B1B]/20 border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent)]">
         {icon}
       </div>
       <h3 className="font-display text-[18px] font-semibold text-[var(--ink-primary)]">

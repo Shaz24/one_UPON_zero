@@ -41,7 +41,7 @@ export function AboutPage() {
           </Card>
 
           <Card interactive className="h-full p-6 flex flex-col gap-3">
-            <span className="w-10 h-10 rounded-xl bg-[#A855F7]/12 border border-[#A855F7]/25 text-[#A855F7] flex items-center justify-center">
+            <span className="w-10 h-10 rounded-xl bg-[#E11D48]/12 border border-[#E11D48]/25 text-[#E11D48] flex items-center justify-center">
               <Users className="w-5 h-5" />
             </span>
             <h2 className="font-display text-[20px] font-semibold text-[var(--ink-primary)]">
@@ -55,7 +55,7 @@ export function AboutPage() {
         </section>
 
         <Card className="overflow-hidden">
-          <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+          <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
           <div className="p-6 sm:p-8 flex flex-col gap-6">
             <h2 className="font-display text-[22px] font-semibold text-[var(--ink-primary)]">
               Platform values
@@ -158,7 +158,7 @@ export function HowItWorksPage() {
             const StepIcon = step.icon;
             return (
               <Card key={step.title} interactive className="p-5 sm:p-6 flex items-start gap-4 sm:gap-5">
-                <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#38BDF8]/15 to-[#A855F7]/15 border border-[var(--accent-border)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#EF4444]/15 to-[#991B1B]/20 border border-[var(--accent-border)] text-[var(--accent)] flex items-center justify-center shrink-0">
                   <StepIcon className="w-5 h-5" />
                 </span>
                 <div>
@@ -286,7 +286,7 @@ export function NotFoundPage() {
       <img
         src="/images/hero-logo.png"
         alt="oneUPONzero"
-        className="w-28 h-auto object-contain opacity-90 drop-shadow-[0_2px_10px_rgba(15,23,42,0.28)] dark:drop-shadow-[0_10px_28px_rgba(56,189,248,0.25)]"
+        className="w-28 h-auto object-contain opacity-90 drop-shadow-[0_2px_10px_rgba(18,10,13,0.28)] dark:drop-shadow-[0_10px_28px_rgba(239,68,68,0.25)]"
       />
       <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--accent)]">
         ERROR 404 • OFF THE MAP

@@ -98,7 +98,7 @@ export function DiscussionCard({
       {expanded && (
         <div
           aria-hidden="true"
-          className="h-[2px] w-full bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]"
+          className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
         />
       )}
 

@@ -2,7 +2,7 @@
 
 **Tagline:** *Find your kind of curious.*  
 **Category:** Multilingual, multinational interest-based social network and text discussion platform  
-**Aesthetic Direction:** **Prismatic Observatory** — clean architectural daylight paper in Light Mode and deep cosmic obsidian in Dark Mode, paired with cyan-blue-violet prismatic hairlines, frosted glass surfaces, and crisp editorial typography.  
+**Aesthetic Direction:** **Obsidian + Crimson Observatory** — deep matte obsidian carbon in Dark Mode and crisp warm alabaster in Light Mode, paired with crimson-scarlet hairlines, smoked glass cards, and clean geometric typography.  
 **Strict Anti-Patterns:** Never resemble a dating/swipe app, creator/influencer vanity platform, or chaotic infinite-scroll algorithmic feed. No cluttered gradients on body text, no generic Bootstrap cards, and no decorative fake controls.
 
 ---
@@ -19,43 +19,43 @@
 
 Both Dark Mode (`html.dark`) and Light Mode (`:root` / `html.light`) are first-class citizens and toggleable globally.
 
-### Dark Mode ("Cosmic Obsidian")
+### Dark Mode ("Obsidian + Crimson")
 | Token | Value | Role |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#050811` | Primary viewport backdrop with subtle `52px` grid + cyan/violet radial wash |
-| `--bg-card` | `rgba(13, 19, 34, 0.88)` | Frosted glass primary card surface (`backdrop-blur-md`) |
-| `--bg-elevated` | `#111A2E` | Inputs, secondary containers, stat tiles, nested comment surfaces |
-| `--bg-subtle` | `#0C1324` | Muted panels and recessed containers |
-| `--bg-glass` | `rgba(7, 11, 22, 0.82)` | Sticky top navigation & mobile bottom dock (`backdrop-blur-2xl`) |
-| `--border-hairline` | `rgba(148, 163, 184, 0.12)` | Default `1px` structural hairline |
-| `--border-strong` | `rgba(56, 189, 248, 0.28)` | Interactive hover borders & modal frames |
-| `--ink-primary` | `#F8FAFC` | Headings and primary readable text |
-| `--ink-secondary` | `#CBD5E1` | Body prose and discussion copy |
-| `--ink-muted` | `#8EA0B8` | Timestamps, metadata, placeholders |
-| `--accent` | `#38BDF8` | Primary sky cyan interactive accent |
-| `--accent-2` | `#60A5FA` | Secondary electric blue gradient stop |
-| `--accent-3` | `#A78BFA` | Prismatic violet highlight stop |
-| `--accent-soft` | `rgba(56, 189, 248, 0.12)` | Selected pills, active nav items, unread alerts |
+| `--bg-canvas` | `#060507` | Primary obsidian viewport backdrop with subtle `52px` grid + crimson aurora wash |
+| `--bg-card` | `rgba(15, 11, 14, 0.90)` | Smoked obsidian glass primary card surface (`backdrop-blur-md`) |
+| `--bg-elevated` | `#171115` | Inputs, secondary containers, stat tiles, nested comment surfaces |
+| `--bg-subtle` | `#110C10` | Muted panels and recessed containers |
+| `--bg-glass` | `rgba(8, 6, 8, 0.84)` | Sticky top navigation & mobile bottom dock (`backdrop-blur-2xl`) |
+| `--border-hairline` | `rgba(255, 255, 255, 0.08)` | Default `1px` structural hairline |
+| `--border-strong` | `rgba(239, 68, 68, 0.34)` | Interactive crimson hover borders & modal frames |
+| `--ink-primary` | `#FAF7F8` | Headings and primary readable text |
+| `--ink-secondary` | `#D6CCD0` | Body prose and discussion copy |
+| `--ink-muted` | `#9D8E94` | Timestamps, metadata, placeholders |
+| `--accent` | `#EF4444` | Primary radiant crimson interactive accent |
+| `--accent-2` | `#FB7185` | Secondary scarlet rose highlight stop |
+| `--accent-3` | `#991B1B` | Deep burgundy highlight stop |
+| `--accent-soft` | `rgba(239, 68, 68, 0.13)` | Selected pills, active nav items, unread alerts |
 
-### Light Mode ("Architectural Alabaster")
+### Light Mode ("Alabaster + Crimson")
 | Token | Value | Role |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#F4F7FC` | Crisp daylight alabaster backdrop with delicate blue grid lines |
-| `--bg-card` | `rgba(255, 255, 255, 0.94)` | Elevated pure-white glass cards |
-| `--bg-elevated` | `#EDF2FA` | Inputs, segmented tab tracks, nested quote boxes |
-| `--bg-glass` | `rgba(255, 255, 255, 0.80)` | Frosted sticky header & mobile dock |
-| `--border-hairline` | `rgba(15, 23, 42, 0.08)` | Subtle structural borders |
-| `--border-strong` | `rgba(37, 99, 235, 0.22)` | Hover focus states |
-| `--ink-primary` | `#0B1221` | High-contrast ink headings |
-| `--ink-secondary` | `#334155` | Editorial discussion prose |
-| `--ink-muted` | `#64748B` | Captions and secondary metadata |
-| `--accent` | `#2563EB` | Primary electric cobalt |
-| `--accent-2` | `#0EA5E9` | Sky cyan highlight |
-| `--accent-3` | `#7C3AED` | Prism violet stop |
-| `--accent-soft` | `rgba(37, 99, 235, 0.09)` | Active state fills |
+| `--bg-canvas` | `#FAF8F9` | Warm architectural alabaster backdrop with delicate crimson grid lines |
+| `--bg-card` | `rgba(255, 255, 255, 0.95)` | Elevated pure-white glass cards |
+| `--bg-elevated` | `#F3ECEE` | Inputs, segmented tab tracks, nested quote boxes |
+| `--bg-glass` | `rgba(255, 255, 255, 0.84)` | Frosted sticky header & mobile dock |
+| `--border-hairline` | `rgba(24, 16, 20, 0.08)` | Subtle structural borders |
+| `--border-strong` | `rgba(220, 38, 38, 0.28)` | Hover focus states |
+| `--ink-primary` | `#120A0D` | High-contrast ink headings |
+| `--ink-secondary` | `#3B2D32` | Editorial discussion prose |
+| `--ink-muted` | `#756269` | Captions and secondary metadata |
+| `--accent` | `#DC2626` | Primary vivid crimson |
+| `--accent-2` | `#E11D48` | Rose crimson highlight |
+| `--accent-3` | `#991B1B` | Deep burgundy stop |
+| `--accent-soft` | `rgba(220, 38, 38, 0.09)` | Active state fills |
 
-### Semantic Status & Prismatic Accents
-- **Signature Prism Gradient:** `linear-gradient(90deg, #38BDF8, #3B82F6, #A855F7)` used cleanly as `2px` top hairlines on `PageHero` cards, progress tracks, and match bars.
+### Semantic Status & Crimson Gradient Accents
+- **Signature Crimson Gradient:** `linear-gradient(90deg, #FB7185, #EF4444, #991B1B)` used cleanly as `2px` top hairlines on `PageHero` cards, progress tracks, and match bars.
 - **Success:** `#10B981` (`emerald-500/10` surface)
 - **Danger / Moderation:** `#DC2626` / `#EF4444` (`red-500/10` surface)
 

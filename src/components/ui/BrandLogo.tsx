@@ -16,7 +16,7 @@ export function BrandLogo({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-full overflow-hidden bg-[#04060D] border border-[#7DA0FF]/35 shrink-0',
+        'inline-flex items-center justify-center rounded-full overflow-hidden bg-[#0A0608] border border-[#EF4444]/40 shrink-0',
         sizeClass,
         className
       )}

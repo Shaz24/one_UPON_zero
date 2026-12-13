@@ -26,19 +26,19 @@ import {
 } from '../../components/ui/primitives';
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
-  Space: 'from-sky-500/35 via-indigo-600/25 to-violet-600/30',
-  Psychology: 'from-rose-500/30 via-fuchsia-500/20 to-indigo-600/25',
-  Technology: 'from-cyan-500/35 via-blue-600/25 to-indigo-700/30',
-  History: 'from-amber-500/30 via-orange-500/20 to-rose-600/25',
-  Philosophy: 'from-violet-500/35 via-indigo-500/25 to-sky-500/25',
-  Fitness: 'from-emerald-500/30 via-teal-500/20 to-sky-500/25',
-  'Artificial Intelligence': 'from-cyan-500/35 via-blue-500/25 to-purple-600/30',
-  Gaming: 'from-purple-500/35 via-pink-500/20 to-blue-600/25',
-  Mythology: 'from-amber-500/35 via-violet-500/25 to-indigo-600/30',
-  Literature: 'from-teal-500/30 via-sky-500/20 to-indigo-500/25',
-  Science: 'from-cyan-500/35 via-sky-500/25 to-blue-600/30',
-  Movies: 'from-fuchsia-500/30 via-rose-500/20 to-amber-500/25',
-  Economics: 'from-emerald-500/30 via-sky-500/20 to-blue-600/25',
+  Space: 'from-rose-700/35 via-red-900/30 to-zinc-950/60',
+  Psychology: 'from-red-600/30 via-rose-800/25 to-stone-950/60',
+  Technology: 'from-red-700/35 via-rose-900/25 to-neutral-950/60',
+  History: 'from-amber-700/30 via-red-800/25 to-stone-950/60',
+  Philosophy: 'from-rose-800/35 via-red-950/30 to-zinc-950/60',
+  Fitness: 'from-red-700/30 via-amber-800/20 to-neutral-950/60',
+  'Artificial Intelligence': 'from-red-600/35 via-rose-700/25 to-zinc-950/60',
+  Gaming: 'from-rose-600/35 via-red-800/25 to-neutral-950/60',
+  Mythology: 'from-amber-600/30 via-red-700/30 to-zinc-950/60',
+  Literature: 'from-rose-700/30 via-stone-800/25 to-neutral-950/60',
+  Science: 'from-red-600/35 via-rose-900/25 to-zinc-950/60',
+  Movies: 'from-rose-500/35 via-red-800/25 to-neutral-950/60',
+  Economics: 'from-red-800/30 via-amber-900/25 to-stone-950/60',
 };
 
 function CommunityBanner({
@@ -62,7 +62,7 @@ function CommunityBanner({
     );
   }
   const gradient =
-    CATEGORY_GRADIENTS[category] ?? 'from-sky-500/30 via-blue-600/20 to-violet-600/25';
+    CATEGORY_GRADIENTS[category] ?? 'from-red-600/30 via-rose-800/25 to-zinc-950/55';
   return (
     <div
       className={`w-full ${heightClass} bg-gradient-to-br ${gradient} border-b border-[var(--border-hairline)] px-5 flex items-end justify-between pb-3 relative overflow-hidden`}

@@ -83,7 +83,7 @@ export function AdminDashboardPage() {
           <p className="font-mono text-[11px] text-[var(--ink-muted)]">Open reports</p>
         </Card>
         <Card className="p-5 flex flex-col gap-2">
-          <span className="w-9 h-9 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-500 flex items-center justify-center">
+          <span className="w-9 h-9 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-500 flex items-center justify-center">
             <ShieldAlert className="w-4 h-4" />
           </span>
           <p className="font-display text-[28px] font-semibold text-[var(--ink-primary)] tabular-nums mt-1">

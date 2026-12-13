@@ -277,10 +277,10 @@ export function PeoplePage() {
                         </Badge>
                       </div>
 
-                      {/* Prismatic Compatibility Meter */}
+                      {/* Crimson Compatibility Meter */}
                       <div className="w-full h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7] transition-all duration-500"
+                          className="h-full rounded-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B] transition-all duration-500"
                           style={{ width: `${Math.max(6, person.match_percentage)}%` }}
                         />
                       </div>
@@ -635,15 +635,15 @@ export function ProfilePage() {
         <Card className="p-6 text-[14px] text-[var(--ink-muted)]">Profile not found.</Card>
       ) : (
         <div className="flex flex-col gap-5">
-          {/* Prismatic Cover Profile Card */}
+          {/* Obsidian + Crimson Cover Profile Card */}
           <Card className="overflow-hidden">
-            <div className="relative h-28 bg-gradient-to-r from-[#38BDF8]/30 via-[#3B82F6]/25 to-[#A855F7]/30 border-b border-[var(--border-hairline)] overflow-hidden">
+            <div className="relative h-28 bg-gradient-to-r from-[#FB7185]/25 via-[#EF4444]/25 to-[#991B1B]/35 border-b border-[var(--border-hairline)] overflow-hidden">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-40"
+                className="pointer-events-none absolute inset-0 opacity-45"
                 style={{
                   backgroundImage:
-                    'radial-gradient(circle at 20% 30%, rgba(56,189,248,0.45), transparent 55%), radial-gradient(circle at 80% 40%, rgba(168,85,247,0.4), transparent 50%)',
+                    'radial-gradient(circle at 20% 30%, rgba(239,68,68,0.42), transparent 55%), radial-gradient(circle at 80% 40%, rgba(190,18,60,0.38), transparent 50%)',
                 }}
               />
             </div>
@@ -814,7 +814,7 @@ export function ProfilePage() {
               )}
 
               {viewedProfile.conversation_topics && (
-                <div className="rounded-2xl bg-gradient-to-br from-[#38BDF8]/8 via-[var(--bg-elevated)] to-[#A855F7]/8 border border-[var(--accent-border)] p-4">
+                <div className="rounded-2xl bg-gradient-to-br from-[#EF4444]/10 via-[var(--bg-elevated)] to-[#991B1B]/10 border border-[var(--accent-border)] p-4">
                   <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] mb-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>What I can talk about for hours</span>

@@ -167,7 +167,7 @@ function ResponsiveHeroLogo() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-[#38BDF8]/15 via-[#2563EB]/15 to-[#A855F7]/15 opacity-60 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+          className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-[#FB7185]/18 via-[#EF4444]/16 to-[#991B1B]/20 opacity-60 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
         />
         <img
           src="/images/hero-logo.png"
@@ -175,7 +175,7 @@ function ResponsiveHeroLogo() {
           width={953}
           height={992}
           draggable={false}
-          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[953/992] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(15,23,42,0.3)] group-hover:drop-shadow-[0_10px_24px_rgba(37,99,235,0.35)] dark:drop-shadow-[0_12px_34px_rgba(56,189,248,0.2)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(56,189,248,0.38)]"
+          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[953/992] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(18,10,13,0.3)] group-hover:drop-shadow-[0_10px_24px_rgba(220,38,38,0.35)] dark:drop-shadow-[0_12px_34px_rgba(239,68,68,0.22)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(239,68,68,0.4)]"
         />
       </motion.div>
     </div>
@@ -260,7 +260,7 @@ export function LandingAtmosPage() {
         <section className="relative overflow-hidden">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <FluxLines
-              colors={isLight ? ['#2563EB', '#0EA5E9', '#7C3AED'] : ['#38BDF8', '#3B82F6', '#A855F7']}
+              colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
               lightMode={isLight}
               glow={isLight ? 1.35 : 1.75}
               rimWidth={0.2}
@@ -295,7 +295,7 @@ export function LandingAtmosPage() {
                   fontSize={62}
                   letterSpacing={-0.03}
                   color="currentColor"
-                  accentColor={isLight ? '#2563EB' : '#38BDF8'}
+                  accentColor={isLight ? '#DC2626' : '#EF4444'}
                   reveal="letter"
                   dashLength={4}
                   dashGap={2}
@@ -314,7 +314,7 @@ export function LandingAtmosPage() {
                   fontSize={62}
                   letterSpacing={-0.03}
                   color="currentColor"
-                  accentColor={isLight ? '#7C3AED' : '#A78BFA'}
+                  accentColor={isLight ? '#991B1B' : '#FB7185'}
                   reveal="letter"
                   dashLength={4}
                   dashGap={2}

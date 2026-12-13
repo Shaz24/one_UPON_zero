@@ -69,7 +69,7 @@ function NotificationToastCard({
       ? 'from-emerald-500 to-teal-400'
       : tone === 'error'
         ? 'from-red-500 to-amber-500'
-        : 'from-[#38BDF8] via-[#3B82F6] to-[#A855F7]';
+        : 'from-[#FB7185] via-[#EF4444] to-[#991B1B]';
 
   const iconStyle =
     tone === 'success'

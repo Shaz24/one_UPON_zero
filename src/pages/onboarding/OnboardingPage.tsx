@@ -209,7 +209,7 @@ export function OnboardingPage() {
                 key={s}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   s <= step
-                    ? 'bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]'
+                    ? 'bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]'
                     : 'bg-[var(--border-hairline)]'
                 }`}
               />
@@ -232,7 +232,7 @@ export function OnboardingPage() {
             >
               {step === 1 && (
                 <Card className="overflow-hidden">
-                  <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+                  <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
                   <div className="p-6 sm:p-7 flex flex-col gap-5">
                     <div>
                       <span className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
@@ -324,7 +324,7 @@ export function OnboardingPage() {
 
               {step === 2 && (
                 <Card className="overflow-hidden">
-                  <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+                  <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
                   <div className="p-6 sm:p-7 flex flex-col gap-5">
                     <div>
                       <span className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
@@ -386,7 +386,7 @@ export function OnboardingPage() {
 
               {step === 3 && (
                 <Card className="overflow-hidden">
-                  <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+                  <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
                   <div className="p-6 sm:p-7 flex flex-col gap-5">
                     <div>
                       <span className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
@@ -432,7 +432,7 @@ export function OnboardingPage() {
 
               {step === 4 && (
                 <Card className="overflow-hidden">
-                  <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+                  <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
                   <div className="p-6 sm:p-7 flex flex-col gap-5">
                     <div>
                       <span className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
@@ -454,7 +454,7 @@ export function OnboardingPage() {
               {step === 5 && (
                 <div className="flex flex-col gap-6">
                   <Card className="overflow-hidden">
-                    <div className="h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#A855F7]" />
+                    <div className="h-[2px] bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]" />
                     <header className="p-6 sm:p-8 flex flex-col items-center text-center gap-3">
                       <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-500">
                         <CheckCircle2 className="w-6 h-6" />
