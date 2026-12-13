@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBlockedAdultUrl } from '../../lib/adultLinks';
 
 const URL_PATTERN =
   /((?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|edu|gov|in|ai|app|co|me|xyz)(?:\/[^\s<>]*)?)/gi;
@@ -63,7 +64,17 @@ export function LinkedText({ text }: { text: string }) {
     const { clean, trailing } = splitTrailingPunctuation(rawMatch);
     const safeHref = clean ? toSafeHref(clean) : null;
 
-    if (safeHref) {
+    if (clean && isBlockedAdultUrl(clean)) {
+      nodes.push(
+        <span
+          key={`${matchIndex}-blocked`}
+          className="font-mono text-[12px] text-red-400 bg-red-500/10 border border-red-500/25 rounded px-1.5 py-0.5"
+        >
+          [link removed by safety policy]
+        </span>
+      );
+      if (trailing) nodes.push(trailing);
+    } else if (safeHref) {
       nodes.push(
         <a
           key={`${matchIndex}-${clean}`}

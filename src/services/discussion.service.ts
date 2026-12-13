@@ -2,6 +2,7 @@ import { getSupabaseClient } from '../integrations/supabase/client';
 import { Discussion, DiscussionComment } from '../types/database';
 import { sanitizeUserText } from '../lib/utils';
 import { ModerationOutcomeError } from '../lib/mediaModeration';
+import { detectAdultLinkInText } from '../lib/adultLinks';
 
 export async function listDiscussions(params: {
   communityId?: string;
@@ -118,6 +119,14 @@ export async function createDiscussion(payload: {
   });
 
   if (fnErr || !data) {
+    const adultCheck = detectAdultLinkInText(`${cleanTitle}\n${cleanContent}`);
+    if (adultCheck.blocked) {
+      throw new ModerationOutcomeError({
+        status: 'rejected',
+        targetType: 'discussion',
+        reason: adultCheck.reason,
+      });
+    }
     // Fail closed: do NOT publish publicly. Persist strictly in pending/quarantined state via DB trigger.
     const { data: pendingRow, error: insErr } = await supabase
       .from('discussions')
@@ -164,6 +173,15 @@ export async function updateDiscussion(
   });
 
   if (fnErr || !data) {
+    const adultCheck = detectAdultLinkInText(`${cleanTitle}\n${cleanContent}`);
+    if (adultCheck.blocked) {
+      throw new ModerationOutcomeError({
+        status: 'rejected',
+        targetType: 'discussion',
+        targetId: discussionId,
+        reason: adultCheck.reason,
+      });
+    }
     // Fail closed via DB trigger -> resets moderation_status = 'pending' until scanned
     const { data: row, error } = await supabase
       .from('discussions')
@@ -266,6 +284,14 @@ export async function createComment(payload: {
   });
 
   if (fnErr || !data) {
+    const adultCheck = detectAdultLinkInText(cleanContent);
+    if (adultCheck.blocked) {
+      throw new ModerationOutcomeError({
+        status: 'rejected',
+        targetType: 'comment',
+        reason: adultCheck.reason,
+      });
+    }
     const { data: row, error } = await supabase
       .from('discussion_comments')
       .insert({

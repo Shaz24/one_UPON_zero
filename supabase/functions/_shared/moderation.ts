@@ -1,4 +1,9 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import {
+  extractUrlCandidates,
+  inspectLinkDestination,
+  matchesAdultHostOrPath,
+} from './adultDomains.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -443,6 +448,62 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
     };
   }
 
+  // Extract and check URLs / obfuscated domains BEFORE OpenAI
+  const urls = extractUrlCandidates(trimmed);
+  const fetchedLinkMetadata: string[] = [];
+  let hasUnverifiedShortener = false;
+  let shortenerReason = '';
+
+  for (const candidate of urls) {
+    const directCheck = matchesAdultHostOrPath(candidate.host, candidate.path);
+    if (directCheck.matched) {
+      return {
+        outcome: 'rejected',
+        reason: directCheck.reason,
+        highestCategory: directCheck.category,
+        highestScore: 1,
+        provider: 'adult-link-filter',
+        summary: { blocked_host: candidate.host },
+      };
+    }
+  }
+
+  // Inspect up to 3 external link destinations for redirects, RTA 18+ tags, and page titles
+  for (const candidate of urls.slice(0, 3)) {
+    const liveCheck = await inspectLinkDestination(candidate.href);
+    if (liveCheck.outcome === 'rejected') {
+      return {
+        outcome: 'rejected',
+        reason: liveCheck.reason,
+        highestCategory: liveCheck.category,
+        highestScore: 1,
+        provider: 'adult-link-inspector',
+        summary: { inspected_host: candidate.host },
+      };
+    }
+    if (liveCheck.outcome === 'quarantined') {
+      hasUnverifiedShortener = true;
+      shortenerReason = liveCheck.reason;
+    }
+    if (liveCheck.extractedMetadataText) {
+      if (detectTextCsae(liveCheck.extractedMetadataText)) {
+        return {
+          outcome: 'csam_hold',
+          reason: 'Linked resource blocked under zero-tolerance child safety policy.',
+          highestCategory: 'text_csae_detector',
+          highestScore: 1,
+          provider: 'local-csae-prescreen',
+          summary: { csam_flag: true },
+        };
+      }
+      fetchedLinkMetadata.push(liveCheck.extractedMetadataText);
+    }
+  }
+
+  const enrichedInput = fetchedLinkMetadata.length
+    ? `${trimmed}\n\n[Linked page metadata]: ${fetchedLinkMetadata.join(' | ')}`
+    : trimmed;
+
   const apiKey = Deno.env.get('OPENAI_API_KEY');
   if (!apiKey) {
     // Fail-closed: never publish unmoderated text publicly if AI key is unconfigured
@@ -465,7 +526,7 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
       },
       body: JSON.stringify({
         model: 'omni-moderation-latest',
-        input: trimmed,
+        input: enrichedInput,
       }),
     });
 
@@ -493,7 +554,18 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
       };
     }
 
-    return evaluateOpenAIModerationResult(first, 'text');
+    const aiDecision = evaluateOpenAIModerationResult(first, 'text');
+    if (aiDecision.outcome === 'approved' && hasUnverifiedShortener) {
+      return {
+        outcome: 'quarantined',
+        reason: shortenerReason || 'Shortened link could not be verified and is held for moderator review.',
+        highestCategory: 'unverified_shortlink',
+        highestScore: 0.5,
+        provider: 'adult-link-inspector',
+        summary: { unverified_shortener: true },
+      };
+    }
+    return aiDecision;
   } catch {
     // Network/timeout fail-closed
     return {
@@ -508,15 +580,30 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
 }
 
 export async function runOpenAIImageModeration(imageDataUrls: string[], associatedText = ''): Promise<ModerationDecision> {
-  if (associatedText && detectTextCsae(associatedText)) {
-    return {
-      outcome: 'csam_hold',
-      reason: 'Upload blocked and quarantined under zero-tolerance child safety policy.',
-      highestCategory: 'text_csae_detector',
-      highestScore: 1,
-      provider: 'local-csae-prescreen',
-      summary: { csam_flag: true },
-    };
+  if (associatedText) {
+    if (detectTextCsae(associatedText)) {
+      return {
+        outcome: 'csam_hold',
+        reason: 'Upload blocked and quarantined under zero-tolerance child safety policy.',
+        highestCategory: 'text_csae_detector',
+        highestScore: 1,
+        provider: 'local-csae-prescreen',
+        summary: { csam_flag: true },
+      };
+    }
+    for (const candidate of extractUrlCandidates(associatedText)) {
+      const linkCheck = matchesAdultHostOrPath(candidate.host, candidate.path);
+      if (linkCheck.matched) {
+        return {
+          outcome: 'rejected',
+          reason: linkCheck.reason,
+          highestCategory: linkCheck.category,
+          highestScore: 1,
+          provider: 'adult-link-filter',
+          summary: { blocked_host: candidate.host },
+        };
+      }
+    }
   }
 
   const apiKey = Deno.env.get('OPENAI_API_KEY');

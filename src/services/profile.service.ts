@@ -2,6 +2,7 @@ import { getSupabaseClient } from '../integrations/supabase/client';
 import { Community, Discussion, Interest, PreferredLanguage, Profile } from '../types/database';
 import { sanitizeUserText } from '../lib/utils';
 import { ModerationOutcomeError, uploadAndModerateMedia, UploadStage } from '../lib/mediaModeration';
+import { detectAdultLinkInText } from '../lib/adultLinks';
 
 export async function getProfileById(userId: string): Promise<Profile | null> {
   const supabase = getSupabaseClient();
@@ -168,6 +169,18 @@ export async function updateProfile(
         });
       }
       return fnData.profile as Profile;
+    }
+
+    const adultCheck = detectAdultLinkInText(
+      [sanitizedPatch.full_name ?? '', sanitizedPatch.bio ?? '', sanitizedPatch.conversation_topics ?? ''].join('\n')
+    );
+    if (adultCheck.blocked) {
+      throw new ModerationOutcomeError({
+        status: 'rejected',
+        targetType: 'profile',
+        targetId: userId,
+        reason: adultCheck.reason,
+      });
     }
   }
 
