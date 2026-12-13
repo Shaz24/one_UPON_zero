@@ -146,6 +146,10 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'science-physics-circle': '/images/communities/science-physics-circle.jpg',
   'science & physics circle': '/images/communities/science-physics-circle.jpg',
   'science and physics circle': '/images/communities/science-physics-circle.jpg',
+  'space-and-the-unknown': '/images/communities/space-the-unknown.jpg',
+  'space-the-unknown': '/images/communities/space-the-unknown.jpg',
+  'space & the unknown': '/images/communities/space-the-unknown.jpg',
+  'space and the unknown': '/images/communities/space-the-unknown.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
