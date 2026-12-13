@@ -98,18 +98,23 @@ export async function updateUserInterestsAndLanguages(
 ) {
   const supabase = getSupabaseClient();
 
-  await supabase.from('user_interests').delete().eq('user_id', userId);
-  if (interestIds.length > 0) {
+  const uniqueInterestIds = Array.from(new Set(interestIds.filter(Boolean)));
+  const uniqueLanguages = Array.from(new Set(languages.filter(Boolean)));
+
+  const { error: delIntErr } = await supabase.from('user_interests').delete().eq('user_id', userId);
+  if (delIntErr) throw delIntErr;
+  if (uniqueInterestIds.length > 0) {
     const { error: intErr } = await supabase.from('user_interests').insert(
-      interestIds.map((interest_id) => ({ user_id: userId, interest_id }))
+      uniqueInterestIds.map((interest_id) => ({ user_id: userId, interest_id }))
     );
     if (intErr) throw intErr;
   }
 
-  await supabase.from('user_languages').delete().eq('user_id', userId);
-  if (languages.length > 0) {
+  const { error: delLangErr } = await supabase.from('user_languages').delete().eq('user_id', userId);
+  if (delLangErr) throw delLangErr;
+  if (uniqueLanguages.length > 0) {
     const { error: langErr } = await supabase.from('user_languages').insert(
-      languages.map((language) => ({ user_id: userId, language }))
+      uniqueLanguages.map((language) => ({ user_id: userId, language }))
     );
     if (langErr) throw langErr;
   }

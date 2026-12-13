@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
           .update({ violation_count: (profile.violation_count ?? 0) + 1 })
           .eq('id', user.id);
 
-        await writeAuditLog(adminClient, {
+        const auditId = await writeAuditLog(adminClient, {
           actorId: user.id,
           actorType: 'system_ai',
           action: 'discussion_rejected',
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
           metadata: decision.summary,
         });
 
-        return jsonResponse({ ok: false, status: 'rejected', reason: decision.reason });
+        return jsonResponse({ ok: false, status: 'rejected', targetId: auditId, reason: decision.reason });
       }
 
       // Inspect linked media submissions (owned by author)
@@ -394,7 +394,7 @@ Deno.serve(async (req) => {
           .update({ violation_count: (profile.violation_count ?? 0) + 1 })
           .eq('id', user.id);
 
-        await writeAuditLog(adminClient, {
+        const auditId = await writeAuditLog(adminClient, {
           actorId: user.id,
           actorType: 'system_ai',
           action: 'comment_rejected',
@@ -405,7 +405,7 @@ Deno.serve(async (req) => {
           metadata: decision.summary,
         });
 
-        return jsonResponse({ ok: false, status: 'rejected', reason: decision.reason });
+        return jsonResponse({ ok: false, status: 'rejected', targetId: auditId, reason: decision.reason });
       }
 
       const { data: comment, error: cErr } = await adminClient
@@ -513,7 +513,12 @@ Deno.serve(async (req) => {
 
       const patch: Record<string, unknown> = {};
       if (fullName !== undefined) patch.full_name = fullName;
-      if (body?.username !== undefined) patch.username = String(body.username).trim();
+      if (body?.username !== undefined) {
+        const nextUsername = String(body.username).trim().toLowerCase();
+        if (nextUsername && nextUsername !== String(profile.username ?? '').toLowerCase()) {
+          patch.username = nextUsername;
+        }
+      }
       if (bio !== undefined) patch.bio = bio;
       if (topics !== undefined) patch.conversation_topics = topics;
       if (body?.city !== undefined) patch.city = String(body.city).trim();

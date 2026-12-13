@@ -297,12 +297,29 @@ export async function submitModerationAppeal(payload: {
 
 export async function listAppealsForAdmin(): Promise<ModerationAppeal[]> {
   const supabase = getSupabaseClient();
+  // Prefer staff-verified Edge Function (service_role) so appeals are never hidden by client FK/RLS issues
+  const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-moderate', {
+    body: { action: 'list_appeals' },
+  });
+  if (!fnErr && fnData?.ok && Array.isArray(fnData.appeals)) {
+    return fnData.appeals as ModerationAppeal[];
+  }
+
   const { data, error } = await supabase
     .from('moderation_appeals')
     .select('*, appellant:profiles!moderation_appeals_user_id_fkey(id, username, full_name, avatar_url)')
     .order('created_at', { ascending: false })
     .limit(100);
-  if (error) throw error;
+  if (error) {
+    // Retry without FK join if schema cache doesn't recognize relationship name yet
+    const { data: rawData, error: rawErr } = await supabase
+      .from('moderation_appeals')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (rawErr) throw rawErr;
+    return (rawData ?? []) as ModerationAppeal[];
+  }
   return (data ?? []) as ModerationAppeal[];
 }
 

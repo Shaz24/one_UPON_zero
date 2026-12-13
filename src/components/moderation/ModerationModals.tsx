@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -227,6 +228,7 @@ export function AppealModal({
   onSubmitted?: () => void;
 }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -249,6 +251,8 @@ export function AppealModal({
         originalReason,
         appealMessage: message.trim(),
       });
+      queryClient.invalidateQueries({ queryKey: ['my-appeals'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-appeals'] });
       setSubmitted(true);
       onSubmitted?.();
     } catch (err) {
@@ -324,12 +328,13 @@ export function ModerationFeedbackBanner({
   targetId?: string | null;
   onClear?: () => void;
 }) {
+  const { user } = useAuth();
   const [appealOpen, setAppealOpen] = useState(false);
 
   const activeStatus = error?.status ?? status;
   const activeReason = error?.reason ?? reason;
   const activeTargetType = error?.targetType ?? targetType ?? 'media';
-  const activeTargetId = error?.targetId ?? error?.submissionId ?? targetId ?? null;
+  const activeTargetId = error?.targetId ?? error?.submissionId ?? targetId ?? user?.id ?? null;
 
   if (!activeStatus || !activeReason) return null;
 

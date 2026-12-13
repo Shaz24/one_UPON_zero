@@ -211,9 +211,25 @@ export function SettingsPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [avatarStage, setAvatarStage] = useState<UploadStage>('idle');
   const [appealTarget, setAppealTarget] = useState<{ type: 'media' | 'profile'; id: string; reason: string } | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const resetFeedback = () => {
+    setStatusMessage(null);
+    setErrorMessage(null);
+    setModError(null);
+  };
+
+  const formatSaveError = (err: unknown, fallback: string) => {
+    if (err instanceof Error && err.message) return err.message;
+    if (typeof err === 'object' && err !== null && 'message' in err) {
+      const msg = String((err as { message?: unknown }).message ?? '').trim();
+      if (msg) return msg;
+    }
+    return fallback;
+  };
 
   const { data: myMediaSubmissions = [] } = useQuery({
     queryKey: ['my-media-submissions', user?.id],
@@ -262,10 +278,9 @@ export function SettingsPage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
-    setErrorMessage(null);
-    setModError(null);
-    setStatusMessage(null);
+    if (!user || savingProfile) return;
+    resetFeedback();
+    setSavingProfile(true);
     try {
       await updateProfile(user.id, {
         full_name: fullName,
@@ -285,8 +300,10 @@ export function SettingsPage() {
       if (err instanceof ModerationOutcomeError) {
         setModError(err);
       } else {
-        setErrorMessage(err instanceof Error ? err.message : 'Unable to save profile');
+        setErrorMessage(formatSaveError(err, 'Unable to save profile'));
       }
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -294,8 +311,7 @@ export function SettingsPage() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !user) return;
-    setErrorMessage(null);
-    setModError(null);
+    resetFeedback();
     try {
       await uploadAvatar(user.id, file, setAvatarStage);
       await refreshProfile();
@@ -308,20 +324,20 @@ export function SettingsPage() {
       if (err instanceof ModerationOutcomeError) {
         setModError(err);
       } else {
-        setErrorMessage(err instanceof Error ? err.message : 'Avatar upload failed');
+        setErrorMessage(formatSaveError(err, 'Avatar upload failed'));
       }
     }
   };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
+    resetFeedback();
     try {
       await updatePassword(newPassword);
       setNewPassword('');
       setStatusMessage('Password updated successfully.');
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Password change failed');
+      setErrorMessage(formatSaveError(err, 'Password change failed'));
     }
   };
 
@@ -606,7 +622,9 @@ export function SettingsPage() {
               />
             </label>
             <div className="flex justify-end pt-2">
-              <Button type="submit">Save all changes</Button>
+              <Button type="submit" disabled={savingProfile}>
+                {savingProfile ? 'Saving changes...' : 'Save all changes'}
+              </Button>
             </div>
           </Card>
         </div>

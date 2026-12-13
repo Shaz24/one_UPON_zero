@@ -150,6 +150,7 @@ export async function createDiscussion(payload: {
     throw new ModerationOutcomeError({
       status: data.status || 'rejected',
       targetType: 'discussion',
+      targetId: data.targetId ?? null,
       reason: data.reason || data.error || 'Discussion could not be published due to safety guidelines.',
     });
   }
@@ -315,6 +316,7 @@ export async function createComment(payload: {
     throw new ModerationOutcomeError({
       status: data.status || 'rejected',
       targetType: 'comment',
+      targetId: data.targetId ?? null,
       reason: data.reason || data.error || 'Comment could not be posted due to community safety guidelines.',
     });
   }

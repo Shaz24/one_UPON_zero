@@ -260,18 +260,23 @@ export async function writeAuditLog(
     reason?: string;
     metadata?: Record<string, unknown>;
   }
-) {
-  await adminClient.from('moderation_audit_logs').insert({
-    actor_id: entry.actorId,
-    actor_type: entry.actorType,
-    action: entry.action,
-    target_type: entry.targetType,
-    target_id: entry.targetId,
-    previous_status: entry.previousStatus ?? null,
-    new_status: entry.newStatus ?? null,
-    reason: entry.reason ?? '',
-    metadata: entry.metadata ?? {},
-  });
+): Promise<string | null> {
+  const { data } = await adminClient
+    .from('moderation_audit_logs')
+    .insert({
+      actor_id: entry.actorId,
+      actor_type: entry.actorType,
+      action: entry.action,
+      target_type: entry.targetType,
+      target_id: entry.targetId,
+      previous_status: entry.previousStatus ?? null,
+      new_status: entry.newStatus ?? null,
+      reason: entry.reason ?? '',
+      metadata: entry.metadata ?? {},
+    })
+    .select('id')
+    .single();
+  return data?.id ?? null;
 }
 
 function getTopCategory(scores: Record<string, number>): { category: string; score: number } {

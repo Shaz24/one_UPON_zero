@@ -198,7 +198,11 @@ export function AdminModerationPage() {
     queryFn: listQuarantinedTextContent,
   });
 
-  const { data: appeals = [] } = useQuery({
+  const {
+    data: appeals = [],
+    error: appealsError,
+    isLoading: appealsLoading,
+  } = useQuery({
     queryKey: ['admin-appeals'],
     queryFn: listAppealsForAdmin,
   });
@@ -321,9 +325,14 @@ export function AdminModerationPage() {
         </div>
       </PageHero>
 
-      {actionError && (
+      {(actionError || Boolean(appealsError)) && (
         <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-[13px] text-red-400">
-          {actionError}
+          {actionError ||
+            (appealsError instanceof Error
+              ? appealsError.message
+              : typeof appealsError === 'object' && appealsError !== null && 'message' in appealsError
+              ? String((appealsError as { message?: unknown }).message)
+              : 'Failed to load moderation queue.')}
         </div>
       )}
 
@@ -544,7 +553,9 @@ export function AdminModerationPage() {
 
       {tab === 'appeals' && (
         <div className="flex flex-col gap-3">
-          {appeals.length === 0 ? (
+          {appealsLoading ? (
+            <Card className="p-6 text-[14px] text-[var(--ink-muted)]">Loading appeals...</Card>
+          ) : appeals.length === 0 ? (
             <Card className="p-6 text-[14px] text-[var(--ink-muted)]">No user appeals submitted.</Card>
           ) : (
             appeals.map((ap) => (

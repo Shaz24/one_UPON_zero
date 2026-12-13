@@ -19,6 +19,38 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = String(body?.action ?? '');
 
+    if (action === 'list_appeals') {
+      const { data: appealRows, error: aErr } = await adminClient
+        .from('moderation_appeals')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (aErr) {
+        return jsonResponse({ ok: false, error: aErr.message }, 400);
+      }
+
+      const rows = appealRows ?? [];
+      const userIds = Array.from(new Set(rows.map((r) => String(r.user_id)).filter(Boolean)));
+      const profileMap = new Map<string, { id: string; username: string; full_name: string; avatar_url: string | null }>();
+
+      if (userIds.length > 0) {
+        const { data: profiles } = await adminClient
+          .from('profiles')
+          .select('id, username, full_name, avatar_url')
+          .in('id', userIds);
+        for (const p of profiles ?? []) {
+          profileMap.set(p.id, p);
+        }
+      }
+
+      const enriched = rows.map((r) => ({
+        ...r,
+        appellant: profileMap.get(r.user_id) ?? null,
+      }));
+      return jsonResponse({ ok: true, appeals: enriched });
+    }
+
     if (action === 'get_quarantine_signed_url') {
       const submissionId = String(body?.submission_id ?? '');
       const { data: sub, error } = await adminClient
@@ -337,7 +369,7 @@ Deno.serve(async (req) => {
           (decision === 'approved'
             ? 'Your content has been restored after appeal review.'
             : 'Your appeal was reviewed and the original safety decision stands.'),
-        link: '/settings',
+        link_path: '/settings',
       });
 
       await writeAuditLog(adminClient, {
