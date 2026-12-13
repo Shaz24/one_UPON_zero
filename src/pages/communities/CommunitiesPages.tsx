@@ -292,16 +292,16 @@ export function CommunitiesExplorePage() {
           </div>
 
           <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)] relative overflow-hidden p-0 sm:p-2">
-            <div className="w-full h-[430px] sm:h-[580px] relative">
+            <div className="w-full h-[460px] sm:h-[610px] relative">
               <CircularCarousel
                 items={carouselItems}
                 preset={carouselPreset}
                 intro="rise"
-                cardWidth={340}
-                aspectRatio={0.92}
-                gap={18}
-                perspective={1700}
-                zoom={1.42}
+                cardWidth={380}
+                aspectRatio={0.85}
+                gap={16}
+                perspective={1400}
+                zoom={2.15}
                 speed={14}
                 captions
                 momentum={0.66}

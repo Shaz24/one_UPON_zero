@@ -309,7 +309,7 @@ export const CircularCarousel = React.memo(function CircularCarousel({
     stretch: reducedMotion ? 0 : clampNum(stretch, 0, 1),
     depthFade: clampNum(depthFade, 0, 1),
     captions,
-    zoom: clampNum(zoom, 0.5, 2.2),
+    zoom: clampNum(zoom, 0.5, 3),
     reducedMotion,
   };
   const settingsRef = useRef(liveSettings);
@@ -451,7 +451,12 @@ export const CircularCarousel = React.memo(function CircularCarousel({
       const spanX = Math.max(maxX - minX, 1);
       const spanY = Math.max(maxY - minY, 1);
       const horizFactor = s.axis === 'y' && !s.cfg.inward ? s.zoom : 1;
-      const fit = Math.min(1.25, (availW / spanX) * horizFactor, availH / spanY);
+      const frontCardTargetFit =
+        s.axis === 'y' && !s.cfg.inward && s.zoom > 1
+          ? Math.min(1.25, (availW * 0.64) / s.cardW)
+          : 0;
+      const desiredHorizFit = Math.max((availW / spanX) * horizFactor, frontCardTargetFit);
+      const fit = Math.min(1.35, desiredHorizFit, availH / spanY);
       st.fit = fit;
       st.shift = -((minY + maxY) / 2) * fit - captionSpace / 2;
       st.drop = s.axis === 'x' ? (rect.width / fit) * 0.55 + s.cardW : (rect.height / fit) * 0.55 + s.cardH;
