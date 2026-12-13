@@ -156,10 +156,10 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
 
 function resolveCommunityCover(community: Community): string | null {
   return (
-    community.banner_url ??
-    community.cover_url ??
     COMMUNITY_STATIC_COVERS[community.slug.toLowerCase()] ??
     COMMUNITY_STATIC_COVERS[community.name.toLowerCase()] ??
+    community.banner_url ??
+    community.cover_url ??
     null
   );
 }
