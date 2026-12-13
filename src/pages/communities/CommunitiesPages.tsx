@@ -128,6 +128,9 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'economics-and-builders': '/images/communities/economics-builders.jpg',
   'economics & builders': '/images/communities/economics-builders.jpg',
   'economics and builders': '/images/communities/economics-builders.jpg',
+  'fitness-human-body': '/images/communities/fitness-human-body.jpg',
+  'fitness & human body': '/images/communities/fitness-human-body.jpg',
+  'fitness and human body': '/images/communities/fitness-human-body.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
