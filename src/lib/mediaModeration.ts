@@ -142,12 +142,23 @@ export async function extractVideoKeyframes(file: File, maxFrames = 6): Promise<
 export async function uploadAndModerateMedia(params: {
   userId: string;
   file: File;
-  purpose: 'avatar' | 'community_banner' | 'discussion_media';
+  purpose: 'avatar' | 'community_banner' | 'discussion_media' | 'sticker';
   targetId?: string | null;
   associatedText?: string;
+  stickerName?: string;
+  stickerTags?: string[];
   onStageChange?: (stage: UploadStage) => void;
 }): Promise<UploadedMediaResult> {
-  const { userId, file, purpose, targetId = null, associatedText = '', onStageChange } = params;
+  const {
+    userId,
+    file,
+    purpose,
+    targetId = null,
+    associatedText = '',
+    stickerName = '',
+    stickerTags = [],
+    onStageChange,
+  } = params;
   onStageChange?.('validating');
 
   const isImage = IMAGE_MIMES.has(file.type);
@@ -157,12 +168,15 @@ export async function uploadAndModerateMedia(params: {
     throw new Error('Unsupported file format. Allowed: JPG, PNG, WebP, GIF, MP4, WebM, MOV.');
   }
   if (purpose !== 'discussion_media' && isVideo) {
-    throw new Error('Only image files are supported for profile avatars and community banners.');
+    throw new Error('Only image files are supported for avatars, banners, and stickers.');
+  }
+  if (purpose === 'sticker' && stickerName.trim().length < 2) {
+    throw new Error('Please provide a short name (at least 2 characters) for your sticker.');
   }
 
-  const maxBytes = isVideo ? 50 * 1024 * 1024 : 12 * 1024 * 1024;
+  const maxBytes = purpose === 'sticker' ? 5 * 1024 * 1024 : isVideo ? 50 * 1024 * 1024 : 12 * 1024 * 1024;
   if (file.size > maxBytes) {
-    throw new Error(`File exceeds maximum size (${isVideo ? '50MB' : '12MB'}).`);
+    throw new Error(`File exceeds maximum size (${purpose === 'sticker' ? '5MB' : isVideo ? '50MB' : '12MB'}).`);
   }
 
   const mediaType: 'image' | 'video' = isVideo ? 'video' : 'image';
@@ -200,6 +214,8 @@ export async function uploadAndModerateMedia(params: {
       file_size_bytes: file.size,
       target_id: targetId,
       associated_text: associatedText,
+      sticker_name: stickerName,
+      sticker_tags: stickerTags,
       frames,
     },
   });

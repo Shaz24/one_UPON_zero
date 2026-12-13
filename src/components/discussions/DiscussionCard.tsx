@@ -219,6 +219,17 @@ export function DiscussionCard({
             </div>
           )}
 
+          {discussion.sticker_url && (
+            <div className="pt-1">
+              <img
+                src={discussion.sticker_url}
+                alt="Discussion sticker"
+                loading="lazy"
+                className="w-32 h-32 object-contain rounded-2xl bg-[var(--bg-elevated)]/70 border border-[var(--border-hairline)] p-2"
+              />
+            </div>
+          )}
+
           {discussion.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {discussion.tags.map((tag) => (

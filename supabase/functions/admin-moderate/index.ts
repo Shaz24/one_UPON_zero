@@ -135,6 +135,18 @@ Deno.serve(async (req) => {
           })
           .eq('id', sub.id);
 
+        if (sub.purpose === 'sticker') {
+          await adminClient
+            .from('stickers')
+            .update({
+              moderation_status: 'rejected',
+              moderation_reason: notes || 'Sticker rejected by moderator.',
+              reviewed_by: staff.id,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq('submission_id', sub.id);
+        }
+
         const { data: uploader } = await adminClient
           .from('profiles')
           .select('violation_count')
@@ -179,6 +191,18 @@ Deno.serve(async (req) => {
             reviewed_at: new Date().toISOString(),
           })
           .eq('id', sub.id);
+
+        if (sub.purpose === 'sticker') {
+          await adminClient
+            .from('stickers')
+            .update({
+              moderation_status: 'csam_hold',
+              moderation_reason: notes || 'Flagged for child safety escalation.',
+              reviewed_by: staff.id,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq('submission_id', sub.id);
+        }
 
         await escalateCsamIncident(adminClient, {
           userId: sub.user_id,

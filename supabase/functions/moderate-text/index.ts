@@ -120,9 +120,27 @@ Deno.serve(async (req) => {
       const mediaSubmissionIds = Array.isArray(body?.media_submission_ids)
         ? body.media_submission_ids.map(String)
         : [];
+      const requestedStickerId = body?.sticker_id ? String(body.sticker_id) : null;
 
       if (!communityId || title.length < 3 || content.length < 5) {
         return jsonResponse({ ok: false, error: 'Community, title, and content are required.' }, 400);
+      }
+
+      let verifiedSticker: { id: string; public_url: string } | null = null;
+      if (requestedStickerId) {
+        const { data: st } = await adminClient
+          .from('stickers')
+          .select('id, public_url, moderation_status')
+          .eq('id', requestedStickerId)
+          .single();
+        if (!st || st.moderation_status !== 'approved' || !st.public_url) {
+          return jsonResponse({
+            ok: false,
+            status: 'rejected',
+            reason: 'Only safety-approved stickers may be attached to discussions.',
+          });
+        }
+        verifiedSticker = { id: st.id, public_url: st.public_url };
       }
 
       const combinedText = [title, content, tags.join(', ')].filter(Boolean).join('\n\n');
@@ -211,6 +229,8 @@ Deno.serve(async (req) => {
           content,
           tags,
           media_items: mediaItems.filter((m) => m.moderation_status === 'approved'),
+          sticker_id: verifiedSticker?.id ?? null,
+          sticker_url: verifiedSticker?.public_url ?? null,
           moderation_status: finalStatus,
           moderation_reason: finalReason,
           reviewed_at: finalStatus === 'approved' ? new Date().toISOString() : null,
@@ -327,12 +347,39 @@ Deno.serve(async (req) => {
       const parentId = body?.parent_id ? String(body.parent_id) : null;
       const depth = Number(body?.depth ?? 0);
       const content = String(body?.content ?? '').trim();
+      const requestedStickerId = body?.sticker_id ? String(body.sticker_id) : null;
 
-      if (!discussionId || !content) {
-        return jsonResponse({ ok: false, error: 'Discussion ID and comment text are required.' }, 400);
+      if (!discussionId || (!content && !requestedStickerId)) {
+        return jsonResponse({ ok: false, error: 'Discussion ID and reply text or sticker are required.' }, 400);
       }
 
-      const decision = await runOpenAITextModeration(content);
+      let verifiedSticker: { id: string; public_url: string } | null = null;
+      if (requestedStickerId) {
+        const { data: st } = await adminClient
+          .from('stickers')
+          .select('id, public_url, moderation_status')
+          .eq('id', requestedStickerId)
+          .single();
+        if (!st || st.moderation_status !== 'approved' || !st.public_url) {
+          return jsonResponse({
+            ok: false,
+            status: 'rejected',
+            reason: 'Only safety-approved stickers may be used in replies.',
+          });
+        }
+        verifiedSticker = { id: st.id, public_url: st.public_url };
+      }
+
+      const decision = content
+        ? await runOpenAITextModeration(content)
+        : {
+            outcome: 'approved' as const,
+            reason: 'Approved sticker reply.',
+            highestCategory: 'none',
+            highestScore: 0,
+            provider: 'sticker-gate',
+            summary: {},
+          };
       if (decision.outcome === 'csam_hold') {
         await escalateCsamIncident(adminClient, {
           userId: user.id,
@@ -369,6 +416,8 @@ Deno.serve(async (req) => {
           parent_id: parentId,
           depth,
           content,
+          sticker_id: verifiedSticker?.id ?? null,
+          sticker_url: verifiedSticker?.public_url ?? null,
           moderation_status: decision.outcome,
           moderation_reason: decision.reason,
           reviewed_at: decision.outcome === 'approved' ? new Date().toISOString() : null,

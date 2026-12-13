@@ -101,6 +101,7 @@ export async function createDiscussion(payload: {
   content: string;
   tags: string[];
   media_submission_ids?: string[];
+  sticker_id?: string | null;
 }): Promise<Discussion> {
   const supabase = getSupabaseClient();
   const cleanTitle = sanitizeUserText(payload.title);
@@ -115,6 +116,7 @@ export async function createDiscussion(payload: {
       content: cleanContent,
       tags: payload.tags,
       media_submission_ids: payload.media_submission_ids ?? [],
+      sticker_id: payload.sticker_id ?? null,
     },
   });
 
@@ -268,6 +270,7 @@ export async function createComment(payload: {
   parent_id: string | null;
   depth: number;
   content: string;
+  sticker_id?: string | null;
 }): Promise<DiscussionComment> {
   const supabase = getSupabaseClient();
   const clampedDepth = Math.min(3, Math.max(0, payload.depth));
@@ -280,6 +283,7 @@ export async function createComment(payload: {
       parent_id: payload.parent_id,
       depth: clampedDepth,
       content: cleanContent,
+      sticker_id: payload.sticker_id ?? null,
     },
   });
 
@@ -316,6 +320,12 @@ export async function createComment(payload: {
   }
 
   return data.comment as DiscussionComment;
+}
+
+export async function deleteComment(commentId: string) {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from('discussion_comments').delete().eq('id', commentId);
+  if (error) throw error;
 }
 
 export async function toggleCommentReaction(

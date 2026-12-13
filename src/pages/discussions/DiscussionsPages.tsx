@@ -19,6 +19,8 @@ import { CommentTree } from '../../components/discussions/CommentTree';
 import { Button, Card, EmptyState, Modal, PageHero, SegmentedTabs } from '../../components/ui/primitives';
 import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
 import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
+import { StickerPicker } from '../../components/stickers/StickerPicker';
+import { StickerItem } from '../../types/database';
 
 export function DiscussionsFeedPage() {
   const { user } = useAuth();
@@ -34,6 +36,7 @@ export function DiscussionsFeedPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [mediaItems, setMediaItems] = useState<UploadedMediaResult[]>([]);
+  const [postSticker, setPostSticker] = useState<StickerItem | null>(null);
   const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
 
   const { data: communities = [] } = useQuery({
@@ -62,6 +65,7 @@ export function DiscussionsFeedPage() {
         content,
         tags: [],
         media_submission_ids: mediaItems.map((m) => m.submissionId),
+        sticker_id: postSticker?.id ?? null,
       }),
     onSuccess: (created) => {
       setModError(null);
@@ -69,6 +73,7 @@ export function DiscussionsFeedPage() {
       setTitle('');
       setContent('');
       setMediaItems([]);
+      setPostSticker(null);
       setComposerOpen(false);
       navigate(`/discussions/${created.id}`);
     },
@@ -177,13 +182,16 @@ export function DiscussionsFeedPage() {
             onChange={setMediaItems}
             associatedText={`${title}\n${content}`}
           />
-          <div className="flex justify-end gap-2.5">
-            <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <StickerPicker selected={postSticker} onSelect={setPostSticker} buttonLabel="Add sticker" />
+            <div className="flex justify-end gap-2.5">
+              <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
+              </Button>
+            </div>
           </div>
         </form>
       </Modal>
@@ -198,6 +206,7 @@ export function DiscussionDetailPage() {
   const queryClient = useQueryClient();
 
   const [replyContent, setReplyContent] = useState('');
+  const [replySticker, setReplySticker] = useState<StickerItem | null>(null);
   const [replyModError, setReplyModError] = useState<ModerationOutcomeError | null>(null);
 
   const { data: discussion, isLoading } = useQuery({
@@ -222,12 +231,14 @@ export function DiscussionDetailPage() {
         parent_id: null,
         depth: 0,
         content: replyContent,
+        sticker_id: replySticker?.id ?? null,
       }),
     onSuccess: () => {
       setReplyModError(null);
       queryClient.invalidateQueries({ queryKey: ['comments', id] });
       queryClient.invalidateQueries({ queryKey: ['discussion', id] });
       setReplyContent('');
+      setReplySticker(null);
     },
     onError: (err) => {
       if (err instanceof ModerationOutcomeError) {
@@ -272,7 +283,7 @@ export function DiscussionDetailPage() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!replyContent.trim()) return;
+                  if (!replyContent.trim() && !replySticker) return;
                   replyMutation.mutate();
                 }}
                 className="flex flex-col gap-3"
@@ -282,13 +293,14 @@ export function DiscussionDetailPage() {
                 )}
                 <textarea
                   rows={3}
-                  required
+                  required={!replySticker}
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
-                  placeholder="Add a thoughtful reply... (use @username to mention someone)"
+                  placeholder="Add a thoughtful reply or attach a sticker... (use @username to mention someone)"
                   className="editorial-input p-3.5 text-[14px]"
                 />
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StickerPicker selected={replySticker} onSelect={setReplySticker} buttonLabel="Attach sticker" />
                   <Button type="submit" size="sm" disabled={replyMutation.isPending}>
                     {replyMutation.isPending ? 'Posting...' : 'Post reply'}
                   </Button>

@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CornerDownRight, Flag, Lightbulb } from 'lucide-react';
-import { DiscussionComment } from '../../types/database';
+import { CornerDownRight, Flag, Lightbulb, Trash2 } from 'lucide-react';
+import { DiscussionComment, StickerItem } from '../../types/database';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatRelativeTime } from '../../lib/utils';
 import { ModerationOutcomeError } from '../../lib/mediaModeration';
-import { createComment, toggleCommentReaction } from '../../services/discussion.service';
+import { createComment, deleteComment, toggleCommentReaction } from '../../services/discussion.service';
 import { Button, UserAvatar } from '../ui/primitives';
 import { LinkedText } from '../ui/LinkedText';
 import { ModerationFeedbackBanner, ReportDialog } from '../moderation/ModerationModals';
+import { StickerPicker } from '../stickers/StickerPicker';
 
 export function CommentTree({
   comments,
@@ -34,14 +35,22 @@ function CommentNode({
   comment: DiscussionComment;
   discussionId: string;
 }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyContent, setReplyContent] = useState('');
+  const [replySticker, setReplySticker] = useState<StickerItem | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [replyModError, setReplyModError] = useState<ModerationOutcomeError | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
 
   const canNest = comment.depth < 3;
+  const canDelete = Boolean(
+    user &&
+      (user.id === comment.author_id ||
+        profile?.role === 'admin' ||
+        profile?.role === 'moderator')
+  );
 
   const reactMutation = useMutation({
     mutationFn: () =>
@@ -59,18 +68,29 @@ function CommentNode({
         parent_id: comment.id,
         depth: comment.depth + 1,
         content: replyContent,
+        sticker_id: replySticker?.id ?? null,
       }),
     onSuccess: () => {
       setReplyModError(null);
       queryClient.invalidateQueries({ queryKey: ['comments', discussionId] });
       queryClient.invalidateQueries({ queryKey: ['discussion', discussionId] });
       setReplyContent('');
+      setReplySticker(null);
       setReplyOpen(false);
     },
     onError: (err) => {
       if (err instanceof ModerationOutcomeError) {
         setReplyModError(err);
       }
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteComment(comment.id),
+    onSuccess: () => {
+      setConfirmDelete(false);
+      queryClient.invalidateQueries({ queryKey: ['comments', discussionId] });
+      queryClient.invalidateQueries({ queryKey: ['discussion', discussionId] });
     },
   });
 
@@ -101,21 +121,66 @@ function CommentNode({
                 • {formatRelativeTime(comment.created_at)}
               </span>
             </Link>
-            {user && user.id !== comment.author_id && (
-              <button
-                type="button"
-                aria-label="Report comment"
-                onClick={() => setReportOpen(true)}
-                className="text-[var(--ink-muted)] hover:text-red-500 transition-colors"
-              >
-                <Flag className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {canDelete && (
+                confirmDelete ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate()}
+                      className="px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/35 text-[11px] font-medium text-red-400 hover:bg-red-500/25"
+                    >
+                      {deleteMutation.isPending ? 'Deleting...' : 'Confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Delete reply"
+                    onClick={() => setConfirmDelete(true)}
+                    className="text-[var(--ink-muted)] hover:text-red-500 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )
+              )}
+              {user && user.id !== comment.author_id && (
+                <button
+                  type="button"
+                  aria-label="Report comment"
+                  onClick={() => setReportOpen(true)}
+                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
-          <p className="text-[14px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words">
-            <LinkedText text={comment.content} />
-          </p>
+          {comment.content.trim().length > 0 && (
+            <p className="text-[14px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words">
+              <LinkedText text={comment.content} />
+            </p>
+          )}
+
+          {comment.sticker_url && (
+            <div className="pt-1">
+              <img
+                src={comment.sticker_url}
+                alt="Reply sticker"
+                loading="lazy"
+                className="w-28 h-28 object-contain rounded-xl bg-[var(--bg-card)]/60 border border-[var(--border-hairline)] p-1.5"
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-4 pt-1">
             <button
@@ -148,7 +213,7 @@ function CommentNode({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!replyContent.trim()) return;
+                if (!replyContent.trim() && !replySticker) return;
                 replyMutation.mutate();
               }}
               className="flex flex-col gap-2 pt-2"
@@ -158,19 +223,22 @@ function CommentNode({
               )}
               <textarea
                 rows={2}
-                required
+                required={!replySticker}
                 value={replyContent}
                 onChange={(e) => setReplyContent(e.target.value)}
-                placeholder="Write a thoughtful reply..."
+                placeholder="Write a thoughtful reply or attach a sticker..."
                 className="editorial-input p-2.5 text-[13px]"
               />
-              <div className="flex justify-end gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setReplyOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" disabled={replyMutation.isPending}>
-                  Post reply
-                </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StickerPicker selected={replySticker} onSelect={setReplySticker} buttonLabel="Add sticker" />
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => setReplyOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" disabled={replyMutation.isPending}>
+                    Post reply
+                  </Button>
+                </div>
               </div>
             </form>
           )}

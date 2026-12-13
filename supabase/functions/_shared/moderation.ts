@@ -4,6 +4,10 @@ import {
   inspectLinkDestination,
   matchesAdultHostOrPath,
 } from './adultDomains.ts';
+import {
+  runMultilingualSemanticSafetyCheck,
+  scanGlobalSlangDictionary,
+} from './multilingualSlang.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -285,7 +289,7 @@ function getTopCategory(scores: Record<string, number>): { category: string; sco
 
 function evaluateOpenAIModerationResult(
   result: { flagged?: boolean; categories?: Record<string, boolean>; category_scores?: Record<string, number> },
-  mode: 'text' | 'image'
+  mode: 'text' | 'image' | 'sticker'
 ): ModerationDecision {
   const scores = result?.category_scores ?? {};
   const cats = result?.categories ?? {};
@@ -318,6 +322,48 @@ function evaluateOpenAIModerationResult(
     top_score: Number(topScore.toFixed(4)),
     sexual_score: Number(sexualScore.toFixed(4)),
   };
+
+  if (mode === 'sticker') {
+    // Extra-strict adult / NSFW / hentai / suggestive safety policy for stickers
+    if (cats['sexual'] || sexualScore >= 0.28) {
+      return {
+        outcome: 'rejected',
+        reason: 'Adult, NSFW, sexually suggestive, or explicit stickers are strictly prohibited on oneUPONzero.',
+        highestCategory: 'sexual_sticker',
+        highestScore: sexualScore,
+        provider: 'openai/omni-moderation-latest',
+        summary,
+      };
+    }
+    if (cats['violence/graphic'] || violenceGraphic >= 0.45 || selfHarmInstr >= 0.4) {
+      return {
+        outcome: 'rejected',
+        reason: 'Stickers depicting graphic violence or self-harm are not permitted.',
+        highestCategory: topCat,
+        highestScore: topScore,
+        provider: 'openai/omni-moderation-latest',
+        summary,
+      };
+    }
+    if (sexualScore >= 0.09 || violenceScore >= 0.4 || harassmentScore >= 0.55 || hateScore >= 0.5 || result?.flagged) {
+      return {
+        outcome: 'quarantined',
+        reason: 'This sticker requires a quick human safety review before it can be added to the public sticker library.',
+        highestCategory: topCat,
+        highestScore: topScore,
+        provider: 'openai/omni-moderation-latest',
+        summary,
+      };
+    }
+    return {
+      outcome: 'approved',
+      reason: 'Sticker passed automated safety screening.',
+      highestCategory: topCat,
+      highestScore: topScore,
+      provider: 'openai/omni-moderation-latest',
+      summary,
+    };
+  }
 
   if (mode === 'image') {
     // Stricter thresholds for visual nudity / sexually explicit imagery
@@ -555,7 +601,62 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
     }
 
     const aiDecision = evaluateOpenAIModerationResult(first, 'text');
-    if (aiDecision.outcome === 'approved' && hasUnverifiedShortener) {
+
+    // Global multilingual sensitive words / slang / transliteration check (Layer A + Layer B)
+    const dictHit = scanGlobalSlangDictionary(enrichedInput);
+    if (dictHit?.outcome === 'rejected') {
+      return {
+        outcome: 'rejected',
+        reason: dictHit.reason,
+        highestCategory: dictHit.category,
+        highestScore: 0.95,
+        provider: dictHit.provider,
+        summary: { ...aiDecision.summary, slang_detector: dictHit.category },
+      };
+    }
+
+    if (aiDecision.outcome === 'rejected') {
+      return aiDecision;
+    }
+
+    // Run lightweight multilingual semantic LLM screen across all world languages & slangs
+    const semanticHit = await runMultilingualSemanticSafetyCheck(enrichedInput, apiKey);
+    if (semanticHit?.outcome === 'rejected') {
+      return {
+        outcome: 'rejected',
+        reason: semanticHit.reason,
+        highestCategory: semanticHit.category,
+        highestScore: 0.92,
+        provider: semanticHit.provider,
+        summary: { ...aiDecision.summary, semantic_category: semanticHit.category },
+      };
+    }
+
+    if (aiDecision.outcome === 'quarantined') return aiDecision;
+
+    if (dictHit?.outcome === 'quarantined') {
+      return {
+        outcome: 'quarantined',
+        reason: dictHit.reason,
+        highestCategory: dictHit.category,
+        highestScore: 0.65,
+        provider: dictHit.provider,
+        summary: { ...aiDecision.summary, slang_detector: dictHit.category },
+      };
+    }
+
+    if (semanticHit?.outcome === 'quarantined') {
+      return {
+        outcome: 'quarantined',
+        reason: semanticHit.reason,
+        highestCategory: semanticHit.category,
+        highestScore: 0.65,
+        provider: semanticHit.provider,
+        summary: { ...aiDecision.summary, semantic_category: semanticHit.category },
+      };
+    }
+
+    if (hasUnverifiedShortener) {
       return {
         outcome: 'quarantined',
         reason: shortenerReason || 'Shortened link could not be verified and is held for moderator review.',
@@ -579,7 +680,11 @@ export async function runOpenAITextModeration(text: string): Promise<ModerationD
   }
 }
 
-export async function runOpenAIImageModeration(imageDataUrls: string[], associatedText = ''): Promise<ModerationDecision> {
+export async function runOpenAIImageModeration(
+  imageDataUrls: string[],
+  associatedText = '',
+  mode: 'image' | 'sticker' = 'image'
+): Promise<ModerationDecision> {
   if (associatedText) {
     if (detectTextCsae(associatedText)) {
       return {
@@ -688,7 +793,7 @@ export async function runOpenAIImageModeration(imageDataUrls: string[], associat
         continue;
       }
 
-      const d = evaluateOpenAIModerationResult(first, 'image');
+      const d = evaluateOpenAIModerationResult(first, mode);
       if (d.outcome === 'csam_hold') return d;
       if (rank[d.outcome] > rank[worstDecision.outcome] || (d.outcome === worstDecision.outcome && d.highestScore > worstDecision.highestScore)) {
         worstDecision = d;
@@ -711,9 +816,12 @@ export async function runOpenAIImageModeration(imageDataUrls: string[], associat
   return worstDecision;
 }
 
-export function destinationBucketForPurpose(purpose: string): 'avatars' | 'community-banners' | 'discussion-media' {
+export function destinationBucketForPurpose(
+  purpose: string
+): 'avatars' | 'community-banners' | 'discussion-media' | 'stickers' {
   if (purpose === 'avatar') return 'avatars';
   if (purpose === 'community_banner') return 'community-banners';
+  if (purpose === 'sticker') return 'stickers';
   return 'discussion-media';
 }
 
@@ -772,7 +880,7 @@ export async function promoteSubmissionToPublic(
     })
     .eq('id', submission.id);
 
-  // Sync destination reference if avatar or community banner
+  // Sync destination reference if avatar, community banner, or sticker
   if (submission.purpose === 'avatar') {
     await adminClient
       .from('profiles')
@@ -783,6 +891,17 @@ export async function promoteSubmissionToPublic(
       .from('communities')
       .update({ banner_url: publicUrl, moderation_status: 'approved' })
       .eq('id', submission.target_id);
+  } else if (submission.purpose === 'sticker') {
+    await adminClient
+      .from('stickers')
+      .update({
+        public_url: publicUrl,
+        moderation_status: 'approved',
+        moderation_reason: 'Approved for sticker library.',
+        reviewed_by: reviewerId,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('submission_id', submission.id);
   }
 
   return publicUrl;

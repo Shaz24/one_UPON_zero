@@ -102,6 +102,8 @@ export interface Discussion {
   content: string;
   tags: string[];
   media_items?: DiscussionMediaItem[];
+  sticker_id?: string | null;
+  sticker_url?: string | null;
   reaction_count: number;
   comment_count: number;
   is_removed: boolean;
@@ -123,6 +125,8 @@ export interface DiscussionComment {
   parent_id: string | null;
   depth: number;
   content: string;
+  sticker_id?: string | null;
+  sticker_url?: string | null;
   reaction_count: number;
   is_removed: boolean;
   moderation_status?: ModerationStatus;
@@ -270,6 +274,21 @@ export interface CsamIncident {
   notes: string;
   escalated_at: string | null;
   handled_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StickerItem {
+  id: string;
+  creator_id: string;
+  name: string;
+  tags: string[];
+  submission_id: string | null;
+  public_url: string | null;
+  mime_type: string;
+  moderation_status: ModerationStatus;
+  moderation_reason: string;
+  usage_count: number;
   created_at: string;
   updated_at: string;
 }

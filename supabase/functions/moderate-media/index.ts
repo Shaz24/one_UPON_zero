@@ -7,6 +7,7 @@ import {
   promoteSubmissionToPublic,
   requireActiveUser,
   runOpenAIImageModeration,
+  runOpenAITextModeration,
   sha256Hex,
   writeAuditLog,
 } from '../_shared/moderation.ts';
@@ -37,12 +38,19 @@ Deno.serve(async (req) => {
     const mimeType = String(body?.mime_type ?? 'application/octet-stream').trim();
     const targetId = body?.target_id ? String(body.target_id) : null;
     const associatedText = String(body?.associated_text ?? '').trim();
+    const stickerName = String(body?.sticker_name ?? '').trim();
+    const stickerTags = Array.isArray(body?.sticker_tags)
+      ? body.sticker_tags.map((t: unknown) => String(t).trim()).filter(Boolean)
+      : [];
     const frames = Array.isArray(body?.frames)
       ? body.frames.filter((f: unknown): f is string => typeof f === 'string' && f.startsWith('data:image/')).slice(0, 6)
       : [];
 
-    if (!['avatar', 'community_banner', 'discussion_media'].includes(purpose)) {
+    if (!['avatar', 'community_banner', 'discussion_media', 'sticker'].includes(purpose)) {
       return jsonResponse({ ok: false, error: 'Invalid upload purpose.' }, 400);
+    }
+    if (purpose === 'sticker' && (mediaType !== 'image' || stickerName.length < 2)) {
+      return jsonResponse({ ok: false, error: 'Stickers must be image files with a short name (2+ chars).' }, 400);
     }
     if (!['image', 'video'].includes(mediaType)) {
       return jsonResponse({ ok: false, error: 'Unsupported media type.' }, 400);
@@ -90,6 +98,42 @@ Deno.serve(async (req) => {
 
     if (subErr || !submission) {
       return jsonResponse({ ok: false, error: subErr?.message ?? 'Could not initialize media audit record.' }, 400);
+    }
+
+    // Create pending sticker record if purpose is sticker
+    if (purpose === 'sticker') {
+      await adminClient.from('stickers').insert({
+        creator_id: user.id,
+        name: stickerName.slice(0, 60),
+        tags: stickerTags.slice(0, 8),
+        submission_id: submission.id,
+        mime_type: mimeType,
+        moderation_status: 'pending',
+        moderation_reason: 'Awaiting adult-content safety check.',
+      });
+
+      // Check sticker name + tags for adult/NSFW slang or CSAE text before processing image
+      const stickerMetaDecision = await runOpenAITextModeration([stickerName, ...stickerTags].join(' '));
+      if (stickerMetaDecision.outcome === 'csam_hold') {
+        await adminClient.from('media_submissions').update({ moderation_status: 'csam_hold', moderation_reason: stickerMetaDecision.reason }).eq('id', submission.id);
+        await adminClient.from('stickers').update({ moderation_status: 'csam_hold', moderation_reason: stickerMetaDecision.reason }).eq('submission_id', submission.id);
+        await escalateCsamIncident(adminClient, {
+          userId: user.id,
+          mediaSubmissionId: submission.id,
+          source: 'text_csae_detector',
+          sha256,
+          quarantinePath,
+          evidenceMetadata: { purpose: 'sticker', sticker_name: stickerName },
+        });
+        return jsonResponse({ ok: false, status: 'csam_hold', submissionId: submission.id, reason: stickerMetaDecision.reason });
+      }
+      if (stickerMetaDecision.outcome === 'rejected') {
+        await adminClient.storage.from('quarantine-uploads').remove([quarantinePath]);
+        await adminClient.from('media_submissions').update({ moderation_status: 'rejected', moderation_reason: stickerMetaDecision.reason }).eq('id', submission.id);
+        await adminClient.from('stickers').update({ moderation_status: 'rejected', moderation_reason: stickerMetaDecision.reason }).eq('submission_id', submission.id);
+        await adminClient.from('profiles').update({ violation_count: (profile.violation_count ?? 0) + 1 }).eq('id', user.id);
+        return jsonResponse({ ok: false, status: 'rejected', submissionId: submission.id, reason: stickerMetaDecision.reason });
+      }
     }
 
     // STEP 1: Dedicated CSAM / CSAE pre-screen BEFORE any general-purpose AI API call
@@ -145,7 +189,11 @@ Deno.serve(async (req) => {
       } else {
         const b64 = uint8ArrayToBase64(bytes);
         const dataUrl = `data:${mimeType};base64,${b64}`;
-        decision = await runOpenAIImageModeration([dataUrl], associatedText);
+        decision = await runOpenAIImageModeration(
+          [dataUrl],
+          purpose === 'sticker' ? `${stickerName} ${stickerTags.join(' ')}`.trim() : associatedText,
+          purpose === 'sticker' ? 'sticker' : 'image'
+        );
       }
     } else {
       // Video workflow: optional dedicated video classifier endpoint OR extracted keyframes + text
@@ -273,6 +321,17 @@ Deno.serve(async (req) => {
         })
         .eq('id', submission.id);
 
+      if (purpose === 'sticker') {
+        await adminClient
+          .from('stickers')
+          .update({
+            moderation_status: 'rejected',
+            moderation_reason: decision.reason,
+            reviewed_at: new Date().toISOString(),
+          })
+          .eq('submission_id', submission.id);
+      }
+
       await adminClient
         .from('profiles')
         .update({ violation_count: (profile.violation_count ?? 0) + 1 })
@@ -310,6 +369,16 @@ Deno.serve(async (req) => {
           ai_response_summary: decision.summary,
         })
         .eq('id', submission.id);
+
+      if (purpose === 'sticker') {
+        await adminClient
+          .from('stickers')
+          .update({
+            moderation_status: 'quarantined',
+            moderation_reason: decision.reason,
+          })
+          .eq('submission_id', submission.id);
+      }
 
       await writeAuditLog(adminClient, {
         actorId: user.id,
