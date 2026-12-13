@@ -72,7 +72,8 @@ const INTRO_DURATIONS: Record<CarouselIntro, number> = {
   none: 0,
 };
 
-const SLICE_COUNT = 8;
+const SLICE_COUNT_DESKTOP = 5;
+const SLICE_COUNT_MOBILE = 1;
 const SLICE_OVERLAP = 2.5;
 const DRAG_MIN_PX = 5;
 const SPRING_K = 118;
@@ -136,7 +137,24 @@ function useReducedMotionPref(): boolean {
   return reduced;
 }
 
-export function CircularCarousel({
+function useCompactDevice(): boolean {
+  const [compact, setCompact] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+      : false
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.('(max-width: 767px), (pointer: coarse)');
+    if (!mq) return undefined;
+    const sync = () => setCompact(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+  return compact;
+}
+
+export const CircularCarousel = React.memo(function CircularCarousel({
   items,
   preset = 'cylinder',
   intro = 'rise',
@@ -181,8 +199,10 @@ export function CircularCarousel({
   const cfg = PRESET_MAP[shape];
   const axis = cfg.axis;
   const tiltDeg = tilt ?? cfg.tilt;
-  const curveAmt = cfg.billboard ? 0 : clampNum(curve ?? cfg.curve, 0, 1);
   const reducedMotion = useReducedMotionPref();
+  const isCompact = useCompactDevice();
+  const curveAmt = cfg.billboard || isCompact ? 0 : clampNum(curve ?? cfg.curve, 0, 1);
+  const showBackfaces = cfg.backfaces && !isCompact;
 
   const cardW = Math.max(40, cardWidth);
   const cardH = cardW / clampNum(aspectRatio, 0.2, 5);
@@ -198,7 +218,8 @@ export function CircularCarousel({
   }, [count, spanAlong, gap, curveAmt, cfg.spread]);
 
   const tileSlices = useMemo(() => {
-    const total = curveAmt > 0.001 ? SLICE_COUNT : 1;
+    const targetSlices = isCompact ? SLICE_COUNT_MOBILE : SLICE_COUNT_DESKTOP;
+    const total = curveAmt > 0.001 ? targetSlices : 1;
     const sliceLen = spanAlong / total;
     const bendR = curveAmt > 0.001 ? ringRadius / curveAmt : 0;
     return Array.from({ length: total }, (_, idx) => {
@@ -216,13 +237,15 @@ export function CircularCarousel({
           : `translate3d(${shift}px, 0px, ${depth}px) rotateY(${turnDeg}deg)`;
       return { idx, total, start, end, size: end - start, transform };
     });
-  }, [spanAlong, axis, curveAmt, cfg.inward, ringRadius]);
+  }, [spanAlong, axis, curveAmt, cfg.inward, ringRadius, isCompact]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const shadeRefs = useRef<Array<Array<HTMLDivElement | null>>>([]);
+  const lastFadeRef = useRef<number[]>([]);
   const wakeRef = useRef<() => void>(() => {});
   const measureRef = useRef<() => void>(() => {});
   const activeIdxRef = useRef(0);
@@ -268,6 +291,7 @@ export function CircularCarousel({
     stepDeg,
     radius: ringRadius,
     cfg,
+    showBackfaces,
     axis,
     tilt: tiltDeg,
     perspective: cfg.inward ? ringRadius : (perspective ?? cfg.perspective),
@@ -567,9 +591,28 @@ export function CircularCarousel({
 
         const worldDeg = wrapDeg(base + angle);
         const facing = Math.cos(worldDeg * DEG_TO_RAD);
-        if (s.cfg.inward) card.style.visibility = Math.abs(worldDeg) > 86 ? 'hidden' : '';
-        const fade = s.depthFade * Math.pow((1 - facing) / 2, 1.25);
-        card.style.setProperty('--cc-depth', fade.toFixed(3));
+
+        if (s.cfg.inward) {
+          card.style.visibility = Math.abs(worldDeg) > 86 ? 'hidden' : '';
+        } else if (!s.showBackfaces && s.count > 4) {
+          // Cull cards facing away on mobile/backface-free presets to cut GPU overdraw
+          card.style.visibility = facing < -0.22 ? 'hidden' : '';
+        } else if (card.style.visibility) {
+          card.style.visibility = '';
+        }
+
+        const fade = Number((s.depthFade * Math.pow((1 - facing) / 2, 1.25)).toFixed(2));
+        if (Math.abs(fade - (lastFadeRef.current[i] ?? -1)) >= 0.02) {
+          lastFadeRef.current[i] = fade;
+          const shades = shadeRefs.current[i];
+          if (shades) {
+            const fadeStr = String(fade);
+            for (let k = 0; k < shades.length; k++) {
+              const sh = shades[k];
+              if (sh) sh.style.opacity = fadeStr;
+            }
+          }
+        }
       }
 
       const idx = ((Math.round(-st.angle / s.stepDeg) % s.count) + s.count) % s.count || 0;
@@ -868,7 +911,14 @@ export function CircularCarousel({
             />
           )}
           {isBack && <div className="circular-carousel__inner" />}
-          <div className="circular-carousel__shade" />
+          <div
+            ref={(el) => {
+              if (!shadeRefs.current[cardIndex]) shadeRefs.current[cardIndex] = [];
+              const slot = isBack ? tile.total + tile.idx : tile.idx;
+              shadeRefs.current[cardIndex][slot] = el;
+            }}
+            className="circular-carousel__shade"
+          />
         </div>
       </div>
     );
@@ -931,7 +981,7 @@ export function CircularCarousel({
                   aria-label={`${item.title || item.alt || `Community ${idx + 1}`}, ${idx + 1} of ${count}`}
                 >
                   {tileSlices.map((t) => renderTile(item, t, false, idx))}
-                  {cfg.backfaces && tileSlices.map((t) => renderTile(item, t, true, idx))}
+                  {showBackfaces && tileSlices.map((t) => renderTile(item, t, true, idx))}
                 </div>
               ))}
             </div>
@@ -958,6 +1008,6 @@ export function CircularCarousel({
       </div>
     </div>
   );
-}
+});
 
 export default CircularCarousel;

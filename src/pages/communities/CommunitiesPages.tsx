@@ -291,8 +291,8 @@ export function CommunitiesExplorePage() {
             />
           </div>
 
-          <Card className="relative overflow-hidden p-0 sm:p-2">
-            <div className="w-full h-[520px] sm:h-[600px] relative">
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)] relative overflow-hidden p-0 sm:p-2">
+            <div className="w-full h-[430px] sm:h-[580px] relative">
               <CircularCarousel
                 items={carouselItems}
                 preset={carouselPreset}
@@ -316,7 +316,7 @@ export function CommunitiesExplorePage() {
                 }}
               />
             </div>
-          </Card>
+          </div>
 
           {activeCommunity && (
             <Card className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
