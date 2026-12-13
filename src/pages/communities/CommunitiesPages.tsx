@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Compass, Flag, MessageSquarePlus, Search, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
+import { Community } from '../../types/database';
 import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
 import { MediaAttachmentPicker, ModerationFeedbackBanner, ReportDialog } from '../../components/moderation/ModerationModals';
 import { AppShell } from '../../components/layout/AppShell';
@@ -16,6 +18,7 @@ import {
 } from '../../services/community.service';
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
+import { CarouselPreset, CircularCarousel } from '../../components/ui/CircularCarousel';
 import {
   Badge,
   Button,
@@ -24,6 +27,7 @@ import {
   FilterChip,
   Modal,
   PageHero,
+  SegmentedTabs,
   UserAvatar,
 } from '../../components/ui/primitives';
 
@@ -84,13 +88,88 @@ function CommunityBanner({
   );
 }
 
+const CATEGORY_ACCENTS: Record<string, [string, string]> = {
+  Space: ['#ef4444', '#7f1d1d'],
+  Psychology: ['#f43f5e', '#881337'],
+  Technology: ['#dc2626', '#450a0a'],
+  History: ['#fb7185', '#991b1b'],
+  Philosophy: ['#e11d48', '#4c0519'],
+  Fitness: ['#ef4444', '#7c2d12'],
+  'Artificial Intelligence': ['#f43f5e', '#991b1b'],
+  Gaming: ['#e11d48', '#881337'],
+  Mythology: ['#fb7185', '#7f1d1d'],
+  Literature: ['#f43f5e', '#450a0a'],
+  Science: ['#ef4444', '#7f1d1d'],
+  Movies: ['#e11d48', '#9f1239'],
+  Economics: ['#dc2626', '#7f1d1d'],
+};
+
+function escapeXml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildCommunityArtworkUrl(community: Community): string {
+  const uploaded = community.banner_url ?? community.cover_url;
+  if (uploaded) return uploaded;
+
+  const [c1, c2] = CATEGORY_ACCENTS[community.category] ?? ['#ef4444', '#7f1d1d'];
+  const nameWords = community.name.trim().split(/\s+/);
+  const line1 = escapeXml(nameWords.slice(0, 2).join(' '));
+  const line2 = escapeXml(nameWords.slice(2).join(' '));
+  const cat = escapeXml(community.category.toUpperCase());
+  const members = escapeXml(`${community.member_count} MEMBERS`);
+  const channels = escapeXml(`${community.channels.length} CHANNELS`);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="540" viewBox="0 0 540 540">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#13090d"/>
+        <stop offset="55%" stop-color="#09070a"/>
+        <stop offset="100%" stop-color="#050406"/>
+      </linearGradient>
+      <radialGradient id="orb" cx="76%" cy="22%" r="65%">
+        <stop offset="0%" stop-color="${c1}" stop-opacity="0.45"/>
+        <stop offset="55%" stop-color="${c2}" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#050406" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="orb2" cx="20%" cy="85%" r="55%">
+        <stop offset="0%" stop-color="${c1}" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#050406" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="540" height="540" fill="url(#bg)"/>
+    <rect width="540" height="540" fill="url(#orb)"/>
+    <rect width="540" height="540" fill="url(#orb2)"/>
+    <circle cx="400" cy="140" r="150" fill="none" stroke="${c1}" stroke-opacity="0.22" stroke-width="1.5"/>
+    <circle cx="400" cy="140" r="96" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1"/>
+    <rect x="28" y="28" width="484" height="484" rx="22" fill="none" stroke="#ffffff" stroke-opacity="0.1"/>
+    <rect x="44" y="46" width="${Math.min(260, cat.length * 9 + 34)}" height="28" rx="14" fill="${c1}" fill-opacity="0.2" stroke="${c1}" stroke-opacity="0.5"/>
+    <text x="61" y="64" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="12" font-weight="600" letter-spacing="1.4">${cat}</text>
+    <text x="44" y="${line2 ? '260' : '285'}" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">${line1}</text>
+    ${line2 ? `<text x="44" y="308" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">${line2}</text>` : ''}
+    <line x1="44" y1="438" x2="496" y2="438" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="44" y="476" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="13" letter-spacing="1">${members}</text>
+    <text x="496" y="476" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="13" letter-spacing="1">${channels}</text>
+  </svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 export function CommunitiesExplorePage() {
   const { user, isConfigured } = useAuth();
+  const { theme } = useTheme();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [carouselPreset, setCarouselPreset] = useState<CarouselPreset>('cylinder');
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const { data: communities = [], isLoading } = useQuery({
     queryKey: ['communities', user?.id],
@@ -122,6 +201,21 @@ export function CommunitiesExplorePage() {
       return catMatch && qMatch;
     });
   }, [communities, search, selectedCategory]);
+
+  const carouselItems = useMemo(
+    () =>
+      filtered.map((community) => ({
+        id: community.id,
+        src: buildCommunityArtworkUrl(community),
+        alt: community.name,
+        title: community.name,
+        subtitle: `${community.category} • ${community.member_count} members`,
+      })),
+    [filtered]
+  );
+
+  const safeActiveIndex = filtered.length > 0 ? activeIndex % filtered.length : 0;
+  const activeCommunity = filtered[safeActiveIndex] ?? filtered[0] ?? null;
 
   const content = (
     <div className="flex flex-col gap-6">
@@ -180,45 +274,74 @@ export function CommunitiesExplorePage() {
           }
         />
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((community) => (
-            <Card
-              key={community.id}
-              interactive
-              className="h-full overflow-hidden flex flex-col justify-between"
-            >
-              <Link to={`/communities/${community.id}`} className="block group">
-                <CommunityBanner
-                  name={community.name}
-                  category={community.category}
-                  coverUrl={community.cover_url}
-                  heightClass="h-24"
-                />
-                <div className="p-5 flex flex-col gap-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-display text-[17px] font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)] transition-colors">
-                      {community.name}
-                    </h2>
-                    <Badge>{community.member_count} members</Badge>
-                  </div>
-                  <p className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
-                    {community.channels.length} channels • {community.languages}
-                  </p>
-                  <p className="text-[13.5px] text-[var(--ink-muted)] line-clamp-2 pt-1 leading-relaxed">
-                    {community.description}
-                  </p>
+        <section className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
+              Drag, scroll, or click any circle • Click centered circle to enter
+            </span>
+            <SegmentedTabs
+              ariaLabel="Carousel view mode"
+              value={carouselPreset}
+              onChange={setCarouselPreset}
+              tabs={[
+                { id: 'cylinder', label: 'Cylinder' },
+                { id: 'orbit', label: 'Orbit' },
+                { id: 'wheel', label: 'Wheel' },
+              ]}
+            />
+          </div>
+
+          <Card className="relative overflow-hidden p-2 sm:p-4">
+            <div className="w-full h-[460px] sm:h-[540px] relative">
+              <CircularCarousel
+                items={carouselItems}
+                preset={carouselPreset}
+                intro="rise"
+                cardWidth={270}
+                aspectRatio={1}
+                speed={14}
+                captions
+                momentum={0.66}
+                fadeColor={theme === 'light' ? '#f8fafc' : '#060507'}
+                onChange={(idx) => setActiveIndex(idx)}
+                onItemClick={(item, idx) => {
+                  if (idx === safeActiveIndex && item.id) {
+                    navigate(`/communities/${item.id}`);
+                  } else {
+                    setActiveIndex(idx);
+                  }
+                }}
+              />
+            </div>
+          </Card>
+
+          {activeCommunity && (
+            <Card className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex flex-col gap-1.5 min-w-0 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-[20px] font-semibold text-[var(--ink-primary)]">
+                    {activeCommunity.name}
+                  </h2>
+                  <Badge variant="primary">{activeCommunity.category}</Badge>
+                  <Badge>{activeCommunity.member_count} members</Badge>
                 </div>
-              </Link>
-              <footer className="px-5 pb-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between">
-                <Link
-                  to={`/communities/${community.id}`}
-                  className="text-[12.5px] font-medium text-[var(--accent)] hover:underline"
-                >
-                  Open circle →
+                <p className="font-mono text-[11px] text-[var(--accent)] tabular-nums">
+                  {activeCommunity.channels.length} channels • {activeCommunity.languages}
+                </p>
+                <p className="text-[13.5px] text-[var(--ink-muted)] leading-relaxed">
+                  {activeCommunity.description}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link to={`/communities/${activeCommunity.id}`}>
+                  <Button variant="secondary" size="sm">
+                    Open circle →
+                  </Button>
                 </Link>
                 <Button
                   size="sm"
-                  variant={community.is_member ? 'success' : 'primary'}
+                  variant={activeCommunity.is_member ? 'success' : 'primary'}
                   disabled={joinMutation.isPending}
                   onClick={() => {
                     if (!user) {
@@ -226,16 +349,16 @@ export function CommunitiesExplorePage() {
                       return;
                     }
                     joinMutation.mutate({
-                      id: community.id,
-                      isMember: Boolean(community.is_member),
+                      id: activeCommunity.id,
+                      isMember: Boolean(activeCommunity.is_member),
                     });
                   }}
                 >
-                  {community.is_member ? 'Joined' : 'Join'}
+                  {activeCommunity.is_member ? 'Joined' : 'Join'}
                 </Button>
-              </footer>
+              </div>
             </Card>
-          ))}
+          )}
         </section>
       )}
     </div>
