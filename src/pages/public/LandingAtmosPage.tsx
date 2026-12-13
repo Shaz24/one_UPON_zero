@@ -172,10 +172,10 @@ function ResponsiveHeroLogo() {
         <img
           src="/images/hero-logo.png"
           alt="oneUPONzero — Find your kind of curious"
-          width={953}
-          height={992}
+          width={991}
+          height={1011}
           draggable={false}
-          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[953/992] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(18,10,13,0.3)] group-hover:drop-shadow-[0_10px_24px_rgba(220,38,38,0.35)] dark:drop-shadow-[0_12px_34px_rgba(239,68,68,0.22)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(239,68,68,0.4)]"
+          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[991/1011] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(18,10,13,0.3)] group-hover:drop-shadow-[0_10px_24px_rgba(220,38,38,0.35)] dark:drop-shadow-[0_12px_34px_rgba(239,68,68,0.22)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(239,68,68,0.4)]"
         />
       </motion.div>
     </div>
