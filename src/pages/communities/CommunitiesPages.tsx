@@ -125,6 +125,9 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'cinema-anime-and-music': '/images/communities/cinema-anime-music.jpg',
   'cinema, anime & music': '/images/communities/cinema-anime-music.jpg',
   'cinema, anime and music': '/images/communities/cinema-anime-music.jpg',
+  'economics-and-builders': '/images/communities/economics-builders.jpg',
+  'economics & builders': '/images/communities/economics-builders.jpg',
+  'economics and builders': '/images/communities/economics-builders.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
