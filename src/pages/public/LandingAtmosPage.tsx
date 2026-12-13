@@ -124,7 +124,7 @@ function Reveal({
   );
 }
 
-function ResponsiveHeroLogo() {
+function ResponsiveHeroLogo({ isLight }: { isLight: boolean }) {
   const prefersReduced = useReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -170,12 +170,12 @@ function ResponsiveHeroLogo() {
           className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-[#FB7185]/18 via-[#EF4444]/16 to-[#991B1B]/20 opacity-60 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
         />
         <img
-          src="/images/hero-logo.png"
+          src={isLight ? '/images/hero-logo-light.png' : '/images/hero-logo.png'}
           alt="oneUPONzero — Find your kind of curious"
-          width={991}
-          height={1011}
+          width={isLight ? 993 : 991}
+          height={isLight ? 1019 : 1011}
           draggable={false}
-          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[991/1011] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(18,10,13,0.3)] group-hover:drop-shadow-[0_10px_24px_rgba(220,38,38,0.35)] dark:drop-shadow-[0_12px_34px_rgba(239,68,68,0.22)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(239,68,68,0.4)]"
+          className="relative w-[clamp(11.5rem,38vw,21rem)] max-w-full h-auto aspect-[991/1011] object-contain select-none transition-[filter] duration-300 drop-shadow-[0_4px_14px_rgba(18,10,13,0.18)] group-hover:drop-shadow-[0_10px_24px_rgba(220,38,38,0.28)] dark:drop-shadow-[0_12px_34px_rgba(239,68,68,0.22)] dark:group-hover:drop-shadow-[0_16px_46px_rgba(239,68,68,0.4)]"
         />
       </motion.div>
     </div>
@@ -283,7 +283,7 @@ export function LandingAtmosPage() {
             </Badge>
 
             {/* Centered Responsive Transparent Brand Logo */}
-            <ResponsiveHeroLogo />
+            <ResponsiveHeroLogo isLight={isLight} />
 
             <div className="w-full flex flex-col items-center">
               <h1 className="sr-only">Find people you can talk to for hours.</h1>
