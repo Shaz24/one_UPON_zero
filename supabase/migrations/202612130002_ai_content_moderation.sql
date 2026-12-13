@@ -449,6 +449,7 @@ drop policy if exists "Users delete own avatar" on storage.objects;
 drop policy if exists "Avatar images are publicly accessible" on storage.objects;
 
 -- Public read access ONLY on moderated public buckets
+drop policy if exists "Moderated public media readable" on storage.objects;
 create policy "Moderated public media readable"
   on storage.objects for select
   using (bucket_id in ('avatars', 'community-banners', 'discussion-media'));
