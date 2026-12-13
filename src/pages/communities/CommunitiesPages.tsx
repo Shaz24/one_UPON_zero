@@ -133,6 +133,11 @@ const COMMUNITY_STATIC_COVERS: Record<string, string> = {
   'fitness and human body': '/images/communities/fitness-human-body.jpg',
   'gaming-universe': '/images/communities/gaming-universe.jpg',
   'gaming universe': '/images/communities/gaming-universe.jpg',
+  'literature-and-worldbuilding': '/images/communities/literature-worldbuilding.jpg',
+  'literature-worldbuilding': '/images/communities/literature-worldbuilding.jpg',
+  'literature & worldbuilding': '/images/communities/literature-worldbuilding.jpg',
+  'literature and worldbuilding': '/images/communities/literature-worldbuilding.jpg',
+  'literature and world building': '/images/communities/literature-worldbuilding.jpg',
 };
 
 function resolveCommunityCover(community: Community): string | null {
