@@ -23,7 +23,7 @@ export function AboutPage() {
           eyebrow="OUR MISSION"
           icon={<Sparkles className="w-3.5 h-3.5" />}
           title="Built for the curious ones who felt out of place."
-          description="oneUPONzero started in Odisha with a simple observation: thoughtful students and young builders often have nobody in their immediate circle who wants to talk about astrophysics, Odia literature, systems thinking, or philosophy for hours."
+          description="oneUPONzero exists for a simple reason: thoughtful students, builders, and lifelong learners around the world often have nobody nearby who wants to talk about astrophysics, world literature, systems thinking, or philosophy for hours."
         />
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
@@ -49,7 +49,7 @@ export function AboutPage() {
             </h2>
             <p className="text-[14.5px] leading-relaxed text-[var(--ink-muted)] text-pretty">
               No influencer hierarchies, no follower counts, and no algorithmic traps. Every room is
-              shaped by its members in English, Hindi, and Odia.
+              shaped by its members across dozens of languages and borders.
             </p>
           </Card>
         </section>
@@ -102,7 +102,7 @@ const HOW_STEPS = [
     icon: UserPlus,
     num: 'STEP 01',
     title: 'Create your profile',
-    body: 'Sign up for free and tell us what you can talk about for hours, along with your preferred languages (English, Hindi, or Odia).',
+    body: 'Sign up for free and tell us what you can talk about for hours, along with any languages you prefer conversing in.',
   },
   {
     icon: Sparkles,
@@ -114,7 +114,7 @@ const HOW_STEPS = [
     icon: UserSearch,
     num: 'STEP 03',
     title: 'Discover peers symmetrically',
-    body: 'See peers across Bhubaneswar, Cuttack, Rourkela, and beyond ranked by transparent weighted interest compatibility.',
+    body: 'See peers from around the world ranked by transparent weighted interest, topic, language, and optional location compatibility.',
   },
   {
     icon: Users,
@@ -189,8 +189,8 @@ const HELP_FAQ_ITEMS = [
     a: 'No. There is no swiping or appearance-based matching. Connections are scored purely on shared interests, conversation topics, languages, and location relevance.',
   },
   {
-    q: 'Which languages are supported?',
-    a: 'You can select English, Hindi, and Odia in onboarding and settings.',
+    q: 'Which languages and regions are supported?',
+    a: 'oneUPONzero is open worldwide with no regional lock. Choose from 20+ global languages or add any custom language in onboarding and settings.',
   },
   {
     q: 'Can I add niche topics outside the default list?',

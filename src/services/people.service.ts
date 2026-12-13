@@ -4,10 +4,10 @@ import { Connection, PersonRecommendation } from '../types/database';
 function extractTopicTokens(text: string): Set<string> {
   const cleaned = text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
     .trim();
   if (!cleaned) return new Set();
-  return new Set(cleaned.split(/\s+/).filter((token) => token.length >= 3));
+  return new Set(cleaned.split(/\s+/).filter((token) => token.length >= 2));
 }
 
 function computeTopicSimilarity(a: string, b: string): number {

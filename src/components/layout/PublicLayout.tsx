@@ -90,7 +90,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 oneUPONzero
               </p>
               <p className="font-mono text-[11.5px] text-[var(--ink-muted)]">
-                Find your kind of curious • Built in Odisha, India
+                Find your kind of curious • Multilingual global interest network
               </p>
             </div>
           </div>

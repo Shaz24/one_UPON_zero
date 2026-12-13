@@ -295,7 +295,7 @@ export function AdminCommunitiesPage() {
   } = useForm<AdminCommunityForm>({
     resolver: zodResolver(communityAdminSchema),
     defaultValues: {
-      languages: 'English & Odia',
+      languages: 'English & Multilingual',
       channelsText: '# general, # resources',
       is_private: false,
     },

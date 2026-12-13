@@ -95,8 +95,8 @@ function AuthShell({
               </span>
             </h2>
             <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
-              Built for introverted students and young builders in Odisha and around the world who
-              prefer slow, thoughtful text conversations over viral feeds.
+              Built for curious minds, students, and young builders across the globe who prefer slow,
+              multilingual, thoughtful text conversations over viral feeds.
             </p>
           </div>
 

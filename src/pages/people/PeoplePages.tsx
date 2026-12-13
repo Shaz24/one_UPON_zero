@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
+import { formatMemberLocation, mergeLanguageOptions } from '../../lib/languages';
 import { ReportCategory } from '../../types/database';
 import { AppShell } from '../../components/layout/AppShell';
 import {
@@ -55,7 +56,7 @@ export function PeoplePage() {
   const [tab, setTab] = useState<'discover' | 'requests' | 'connected'>(
     initialTab === 'requests' || initialTab === 'connected' ? initialTab : 'discover'
   );
-  const [langFilter, setLangFilter] = useState<'All' | 'English' | 'Hindi' | 'Odia'>('All');
+  const [langFilter, setLangFilter] = useState<string>('All');
   const [busyTargetId, setBusyTargetId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -166,6 +167,11 @@ export function PeoplePage() {
   );
   const acceptedConnections = connections.filter((c) => c.status === 'accepted');
 
+  const availableLanguages = useMemo(() => {
+    const peerLangs = recommendations.flatMap((p) => p.languages ?? []);
+    return ['All', ...mergeLanguageOptions(peerLangs).slice(0, 10)];
+  }, [recommendations]);
+
   const filteredRecs = recommendations.filter(
     (p) => langFilter === 'All' || p.languages.includes(langFilter)
   );
@@ -176,7 +182,7 @@ export function PeoplePage() {
         Filter by language
       </h2>
       <div className="flex flex-wrap gap-1.5">
-        {(['All', 'English', 'Odia', 'Hindi'] as const).map((lang) => (
+        {availableLanguages.map((lang) => (
           <FilterChip
             key={lang}
             label={lang}
@@ -209,7 +215,7 @@ export function PeoplePage() {
           />
 
           <div className="flex md:hidden flex-wrap gap-1.5">
-            {(['All', 'English', 'Odia', 'Hindi'] as const).map((lang) => (
+            {availableLanguages.map((lang) => (
               <FilterChip
                 key={lang}
                 label={lang}
@@ -262,7 +268,7 @@ export function PeoplePage() {
                               {person.full_name}
                             </h2>
                             <p className="font-mono text-[11px] text-[var(--ink-muted)] truncate">
-                              @{person.username} • {person.city || 'India'}
+                              @{person.username} • {formatMemberLocation(person.city, person.state)}
                             </p>
                           </div>
                         </Link>
@@ -391,7 +397,12 @@ export function PeoplePage() {
                         {req.requester?.full_name}
                       </p>
                       <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        @{req.requester?.username} • {req.requester?.city || 'India'}
+                        @{req.requester?.username} •{' '}
+                        {formatMemberLocation(
+                          req.requester?.city,
+                          req.requester?.state,
+                          req.requester?.country
+                        )}
                       </p>
                     </div>
                   </Link>
@@ -477,7 +488,8 @@ export function PeoplePage() {
                         {other.full_name}
                       </p>
                       <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        @{other.username} • {other.city || 'India'}
+                        @{other.username} •{' '}
+                        {formatMemberLocation(other.city, other.state, other.country)}
                       </p>
                     </div>
                   </Link>
@@ -661,7 +673,7 @@ export function ProfilePage() {
                       )}
                       <span>
                         • Joined{' '}
-                        {new Date(viewedProfile.created_at).toLocaleDateString('en-IN', {
+                        {new Date(viewedProfile.created_at).toLocaleDateString(undefined, {
                           month: 'short',
                           year: 'numeric',
                         })}

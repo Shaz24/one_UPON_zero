@@ -21,6 +21,7 @@ import {
 } from '../../services/people.service';
 import { Badge, Button, Card, FilterChip, UserAvatar } from '../../components/ui/primitives';
 import { BrandLogo } from '../../components/ui/BrandLogo';
+import { LanguagePicker } from '../../components/ui/LanguagePicker';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { OpenAlexTopicModal } from '../../components/interests/OpenAlexTopicModal';
 
@@ -36,9 +37,9 @@ export function OnboardingPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
-  const [city, setCity] = useState(profile?.city || 'Bhubaneswar');
-  const [stateName, setStateName] = useState(profile?.state || 'Odisha');
-  const [country, setCountry] = useState(profile?.country || 'India');
+  const [city, setCity] = useState(profile?.city ?? '');
+  const [stateName, setStateName] = useState(profile?.state ?? '');
+  const [country, setCountry] = useState(profile?.country ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url ?? null);
 
   const [selectedInterestIds, setSelectedInterestIds] = useState<string[]>(
@@ -288,14 +289,21 @@ export function OnboardingPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <label className="flex flex-col gap-1.5">
                         <span className="text-[12px] font-medium text-[var(--ink-secondary)]">City</span>
-                        <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className={inputCls} />
+                        <input
+                          type="text"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="e.g., Tokyo, London, Mumbai"
+                          className={inputCls}
+                        />
                       </label>
                       <label className="flex flex-col gap-1.5">
-                        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">State</span>
+                        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">State / Region</span>
                         <input
                           type="text"
                           value={stateName}
                           onChange={(e) => setStateName(e.target.value)}
+                          placeholder="Optional"
                           className={inputCls}
                         />
                       </label>
@@ -305,6 +313,7 @@ export function OnboardingPage() {
                           type="text"
                           value={country}
                           onChange={(e) => setCountry(e.target.value)}
+                          placeholder="e.g., Japan, UK, India"
                           className={inputCls}
                         />
                       </label>
@@ -400,7 +409,7 @@ export function OnboardingPage() {
                         rows={4}
                         value={conversationTopics}
                         onChange={(e) => setConversationTopics(e.target.value)}
-                        placeholder="e.g., Orbital mechanics, regional Odia poetry, cognitive bias, and indie game design..."
+                        placeholder="e.g., Orbital mechanics, comparative mythology, cognitive bias, world cinema, and indie game design..."
                         className={inputCls}
                       />
                     </label>
@@ -433,28 +442,11 @@ export function OnboardingPage() {
                         Preferred languages
                       </h1>
                       <p className="text-[14px] text-[var(--ink-muted)] mt-1">
-                        Choose the languages you feel comfortable reading and conversing in.
+                        Choose any languages you feel comfortable reading and conversing in worldwide.
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2.5">
-                      {(['English', 'Hindi', 'Odia'] as PreferredLanguage[]).map((lang) => (
-                        <FilterChip
-                          key={lang}
-                          label={lang}
-                          selected={languages.includes(lang)}
-                          onClick={() =>
-                            setLanguages((prev) =>
-                              prev.includes(lang)
-                                ? prev.length > 1
-                                  ? prev.filter((l) => l !== lang)
-                                  : prev
-                                : [...prev, lang]
-                            )
-                          }
-                        />
-                      ))}
-                    </div>
+                    <LanguagePicker languages={languages} onChange={setLanguages} />
                   </div>
                 </Card>
               )}

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, LogOut, Palette, Plus, Search, Shield, Sparkles, Upload, User } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
+import { formatMemberLocation } from '../../lib/languages';
 import { PreferredLanguage } from '../../types/database';
 import { AppShell } from '../../components/layout/AppShell';
 import { globalSearch } from '../../services/search.service';
@@ -17,6 +18,7 @@ import { updatePassword } from '../../services/auth.service';
 import { listBlockedUsers, unblockUser } from '../../services/moderation.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { OpenAlexTopicModal } from '../../components/interests/OpenAlexTopicModal';
+import { LanguagePicker } from '../../components/ui/LanguagePicker';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import {
   Badge,
@@ -101,7 +103,7 @@ export function GlobalSearchPage() {
         <EmptyState
           icon={<Search className="w-5 h-5" />}
           title={`No results for "${debouncedQuery}"`}
-          description="Try a broader topic like Space, Mythology, Philosophy, or Odia."
+          description="Try a broader topic like Space, Mythology, Philosophy, or Artificial Intelligence."
         />
       ) : (
         <div className="flex flex-col gap-6">
@@ -142,7 +144,7 @@ export function GlobalSearchPage() {
                         {p.full_name}
                       </p>
                       <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        @{p.username} • {p.city || 'India'}
+                        @{p.username} • {formatMemberLocation(p.city, p.state, p.country)}
                       </p>
                     </div>
                   </Card>
@@ -189,7 +191,7 @@ export function SettingsPage() {
   const [username, setUsername] = useState(profile?.username ?? '');
   const [city, setCity] = useState(profile?.city ?? '');
   const [stateName, setStateName] = useState(profile?.state ?? '');
-  const [country, setCountry] = useState(profile?.country ?? 'India');
+  const [country, setCountry] = useState(profile?.country ?? '');
   const [topics, setTopics] = useState(profile?.conversation_topics ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');
   const [isDiscoverable, setIsDiscoverable] = useState(profile?.is_discoverable ?? true);
@@ -463,24 +465,7 @@ export function SettingsPage() {
             </h2>
             <div className="flex flex-col gap-2">
               <span className="text-[12px] font-medium text-[var(--ink-secondary)]">Languages</span>
-              <div className="flex flex-wrap gap-2">
-                {(['English', 'Hindi', 'Odia'] as PreferredLanguage[]).map((lang) => (
-                  <FilterChip
-                    key={lang}
-                    label={lang}
-                    selected={languages.includes(lang)}
-                    onClick={() =>
-                      setLanguages((prev) =>
-                        prev.includes(lang)
-                          ? prev.length > 1
-                            ? prev.filter((l) => l !== lang)
-                            : prev
-                          : [...prev, lang]
-                      )
-                    }
-                  />
-                ))}
-              </div>
+              <LanguagePicker languages={languages} onChange={setLanguages} />
             </div>
 
             <div className="flex flex-col gap-3">

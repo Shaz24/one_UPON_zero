@@ -1,7 +1,7 @@
 # oneUPONzero — Design System & Product UI Specification (`DESIGN.md`)
 
 **Tagline:** *Find your kind of curious.*  
-**Category:** Interest-based social network, niche communities, and calm text discussions  
+**Category:** Multilingual, multinational interest-based social network and text discussion platform  
 **Aesthetic Direction:** **Prismatic Observatory** — clean architectural daylight paper in Light Mode and deep cosmic obsidian in Dark Mode, paired with cyan-blue-violet prismatic hairlines, frosted glass surfaces, and crisp editorial typography.  
 **Strict Anti-Patterns:** Never resemble a dating/swipe app, creator/influencer vanity platform, or chaotic infinite-scroll algorithmic feed. No cluttered gradients on body text, no generic Bootstrap cards, and no decorative fake controls.
 
@@ -101,7 +101,7 @@ Both Dark Mode (`html.dark`) and Light Mode (`:root` / `html.light`) are first-c
 
 ### Public Pages (`PublicLayout`)
 - **Sticky Header (`64px`):** Brand mark on left, pill-track centered nav (`Communities`, `About`, `How it works`, `FAQ`), theme toggle + `Log in` / `Join free` on right.
-- **Multi-column Footer:** Brand block + tagline (`Find your kind of curious • Built in Odisha, India`) and footer links.
+- **Multi-column Footer:** Brand block + tagline (`Find your kind of curious • Multilingual global interest network`) and footer links.
 
 ### Authenticated Workspace (`AppShell`)
 - **Unified Sticky Top Command Bar (`64px`, `bg-[var(--bg-glass)]`):**
@@ -125,7 +125,7 @@ Both Dark Mode (`html.dark`) and Light Mode (`:root` / `html.light`) are first-c
 | **Community Detail** | `/communities/:id` | Hero banner card with category gradient, metadata, Join & `New post` CTAs, channel filter chips (`# general`, etc.), filtered `DiscussionCard` stream, and right-rail Guidelines + Members list. |
 | **About / How It Works / FAQ / Privacy** | `/about`, `/how-it-works`, `/help`, `/privacy` | `PageHero` + 2-column mission cards & 3-column platform values (`/about`), 5 numbered step cards (`/how-it-works`), interactive accordion cards (`/help`), policy cards (`/privacy`). |
 | **Auth Suite** | `/login`, `/signup`, `/forgot-password`, `/reset-password` | 2-column desktop split layout: Left Observatory Brand Manifesto with `/images/hero-logo.png` & feature tenets; Right prismatic-accent Auth Card with Google OAuth button, email/password fields with visibility toggle, and validation alerts. |
-| **Onboarding Wizard** | `/onboarding` | Top glass header with 5 labeled step pills + gradient progress bar across: Step 1 (Profile & Avatar upload), Step 2 (Grouped Interest chips + OpenAlex topic modal), Step 3 (*"What can you talk about for hours?"*), Step 4 (English / Hindi / Odia chips), Step 5 (Recommended Circles & Peer matches). |
+| **Onboarding Wizard** | `/onboarding` | Top glass header with 5 labeled step pills + gradient progress bar across: Step 1 (Profile & Avatar upload), Step 2 (Grouped Interest chips + OpenAlex topic modal), Step 3 (*"What can you talk about for hours?"*), Step 4 (Global & custom language picker), Step 5 (Recommended Circles & Peer matches). |
 | **Discover Dashboard** | `/discover` | `OBSERVATORY BRIEF` `PageHero` with 3-tile quick stats (`Joined circles`, `Topics followed`, `Active threads`), search bar, interest filter chips, 2-col Recommended Circles strip, and chronological discussion feed + New Thread modal. |
 | **Discussions Feed & Thread Detail** | `/discussions`, `/discussions/:id` | `THREAD ROOMS` `PageHero` + search + `Latest`/`Popular` `SegmentedTabs` + thread feed. Detail view shows breadcrumb, expanded `DiscussionCard` (`max-w-[68ch]`), reply box, and nested `CommentTree`. |
 | **Discover People** | `/people` | `PEER SYMMETRY` `PageHero` + `Recommended`/`Requests`/`Connections` `SegmentedTabs`, right-rail language filter, and 2-col Peer Cards displaying symmetric match %, prismatic progress bar, shared interest badges, *"Talks for hours about"* quote box, and Connect/Accept/Decline/Cancel controls. |

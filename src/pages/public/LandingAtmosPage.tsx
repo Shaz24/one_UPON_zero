@@ -51,21 +51,21 @@ const TOPIC_REALMS = [
 const PREVIEW_PROMPTS = [
   {
     id: 'cosmos',
-    question: 'Who around Odisha discusses backyard astronomy & Samanta Chandrasekhar?',
+    question: 'Who around the world discusses backyard astronomy & orbital mechanics?',
     answer:
-      'Space & The Unknown brings together students from NIT Rourkela, Bhubaneswar, and Cuttack comparing historical naked-eye lunar tables against modern orbital ephemeris.',
+      'Space & The Unknown brings together stargazers, physics students, and amateur astronomers across time zones comparing optical telescope setups, exoplanet light curves, and orbital math.',
     highlights: [
       { label: 'Space & The Unknown', meta: '# orbital-math • Calm reading & gear notes' },
-      { label: 'Transparent peer score', meta: '94% overlap across interests, languages & city' },
+      { label: 'Transparent peer score', meta: '94% overlap across interests, languages & region' },
     ],
   },
   {
     id: 'myth',
-    question: 'Where can I compare Indian, Greek, and Norse mythology without surface-level memes?',
+    question: 'Where can I compare Indian, Greek, Japanese, and Norse mythology without surface-level memes?',
     answer:
-      'Mythology & Folklore explores ancient epics, regional Odia folktales, and comparative symbolism alongside 85+ curated topic realms and 4,500+ OpenAlex research subjects.',
+      'Mythology & Folklore explores world epics, ancient pantheons, and comparative symbolism alongside 85+ curated topic realms and 4,500+ OpenAlex research subjects.',
     highlights: [
-      { label: 'Mythology & Folklore', meta: 'English, Hindi & Odia • Primary sources welcome' },
+      { label: 'Mythology & Folklore', meta: 'Multilingual • Primary sources welcome' },
       { label: 'Click-to-verify links', meta: 'Wikipedia & research links right in threads' },
     ],
   },
@@ -73,7 +73,7 @@ const PREVIEW_PROMPTS = [
     id: 'scoring',
     question: 'How does oneUPONzero match people without swiping?',
     answer:
-      'Compatibility is symmetric and transparent: 60% shared interests, 25% conversation topics, 10% shared languages, and 5% regional proximity—normalized gracefully if optional fields are blank.',
+      'Compatibility is symmetric and transparent: 60% shared interests, 25% conversation topics, 10% shared languages, and 5% optional regional proximity—normalized gracefully across countries and languages.',
     highlights: [
       { label: 'Curiosity over appearance', meta: 'Zero swiping, zero vanity rankings' },
       { label: 'Safety built in', meta: 'Row-level security, blocking & moderation tools' },
@@ -92,11 +92,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How does matching work?',
-    a: 'Our PostgreSQL matching engine scores compatibility symmetrically: 60% shared interests, 25% conversation topics ("What can you talk about for hours?"), 10% language match, and 5% city/state proximity.',
+    a: 'Our PostgreSQL matching engine scores compatibility symmetrically: 60% shared interests, 25% conversation topics ("What can you talk about for hours?"), 10% language match, and 5% optional city/region proximity.',
   },
   {
-    q: 'Which languages are supported?',
-    a: 'You can pick English, Hindi, and Odia during onboarding and filter communities or peers by preferred language.',
+    q: 'Which languages and countries are supported?',
+    a: 'Everyone worldwide is welcome. You can choose from dozens of global languages or add any custom language during onboarding and in settings, and connect across any country.',
   },
 ];
 
@@ -279,7 +279,7 @@ export function LandingAtmosPage() {
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 lg:px-6 pt-10 pb-16 lg:pt-14 lg:pb-24 flex flex-col items-center gap-12">
           <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-6">
             <Badge variant="primary" className="w-fit px-3.5 py-1">
-              Odisha &amp; India • Free Interest Network
+              Global • Multilingual Interest Network
             </Badge>
 
             {/* Centered Responsive Transparent Brand Logo */}
@@ -453,10 +453,10 @@ export function LandingAtmosPage() {
                       {(communities.length > 0
                         ? communities.slice(0, 4)
                         : [
-                            { id: '1', name: 'Space & The Unknown', category: 'Space', languages: 'English', member_count: 18 },
-                            { id: '2', name: 'Mythology & Folklore', category: 'Mythology', languages: 'EN · HI · OR', member_count: 14 },
-                            { id: '3', name: 'AI Explorers', category: 'AI', languages: 'English & Odia', member_count: 22 },
-                            { id: '4', name: 'Philosophy Corner', category: 'Philosophy', languages: 'EN · HI · OR', member_count: 15 },
+                            { id: '1', name: 'Space & The Unknown', category: 'Space', languages: 'English · Multilingual', member_count: 18 },
+                            { id: '2', name: 'Mythology & Folklore', category: 'Mythology', languages: 'Multilingual', member_count: 14 },
+                            { id: '3', name: 'AI Explorers', category: 'AI', languages: 'English · Multilingual', member_count: 22 },
+                            { id: '4', name: 'Philosophy Corner', category: 'Philosophy', languages: 'Multilingual', member_count: 15 },
                           ]
                       ).map((c) => (
                         <div
@@ -487,8 +487,8 @@ export function LandingAtmosPage() {
                       {[
                         { pct: '60%', label: 'Shared interests', desc: 'Symmetric overlap' },
                         { pct: '25%', label: 'Talk topics', desc: 'What you love' },
-                        { pct: '10%', label: 'Languages', desc: 'EN, HI, or Odia' },
-                        { pct: '5%', label: 'Location', desc: 'City or state' },
+                        { pct: '10%', label: 'Languages', desc: 'Any shared language' },
+                        { pct: '5%', label: 'Location', desc: 'City or country' },
                       ].map((w) => (
                         <div
                           key={w.label}
@@ -516,10 +516,10 @@ export function LandingAtmosPage() {
                       className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-5 flex flex-col gap-2.5"
                     >
                       <span className="font-mono text-[11px] text-[var(--accent)]">
-                        AI EXPLORERS • # ODIA-NLP
+                        AI EXPLORERS • # LOW-RESOURCE-NLP
                       </span>
                       <h3 className="text-[17px] font-semibold text-[var(--ink-primary)]">
-                        Can small, community-curated datasets outperform web-scale scraping for Odia NLP?
+                        Can small, community-curated datasets outperform web-scale scraping for multilingual NLP?
                       </h3>
                       <p className="text-[14px] text-[var(--ink-muted)] leading-relaxed">
                         Threaded replies update live in real time, shared URLs become clickable references, and conversations stay chronological without viral ranking tricks.
@@ -661,17 +661,17 @@ export function LandingAtmosPage() {
           </div>
         </section>
 
-        {/* Regional + Language Strip */}
+        {/* Global + Multilingual Strip */}
         <section className="max-w-[1200px] mx-auto px-4 lg:px-6 py-12 border-t border-[var(--border-hairline)]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card className="p-5 flex items-start gap-3">
               <Globe2 className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" />
               <div>
                 <p className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                  Bhubaneswar, Cuttack, Rourkela &amp; India
+                  Built Without Borders
                 </p>
                 <p className="text-[13px] text-[var(--ink-muted)] mt-1">
-                  Started in Odisha for college students &amp; young builders, welcoming everyone globally.
+                  Open to curious students, researchers, and builders across every country and time zone.
                 </p>
               </div>
             </Card>
@@ -679,10 +679,10 @@ export function LandingAtmosPage() {
               <Users className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" />
               <div>
                 <p className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                  English · Hindi · Odia
+                  Multilingual by Design
                 </p>
                 <p className="text-[13px] text-[var(--ink-muted)] mt-1">
-                  Pick the languages you think and discuss best in, and filter peers accordingly.
+                  Pick any languages you think and converse best in—and match with peers who share them.
                 </p>
               </div>
             </Card>
@@ -757,7 +757,7 @@ export function LandingAtmosPage() {
                 Start exploring your kind of curious today.
               </h2>
               <p className="text-[14.5px] text-[var(--ink-muted)] mt-2">
-                Free forever. Connect with thoughtful people across Odisha, India, and beyond.
+                Free forever. Connect with thoughtful people across languages, disciplines, and borders.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">

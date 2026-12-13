@@ -1,6 +1,6 @@
 export type UserRole = 'user' | 'moderator' | 'admin';
 export type AccountStatus = 'active' | 'suspended' | 'banned' | 'deactivation_requested';
-export type PreferredLanguage = 'English' | 'Hindi' | 'Odia';
+export type PreferredLanguage = string;
 
 export type ReportCategory =
   | 'harassment'
