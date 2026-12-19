@@ -21,6 +21,7 @@ import {
 } from '../../services/discussion.service';
 import { Badge, Button, Card, Modal, UserAvatar } from '../ui/primitives';
 import { LinkedText } from '../ui/LinkedText';
+import { MentionTextarea } from '../ui/MentionTextarea';
 import { ModerationFeedbackBanner, ReportDialog } from '../moderation/ModerationModals';
 
 export function DiscussionCard({
@@ -303,11 +304,11 @@ export function DiscussionCard({
             onChange={(e) => setEditTitle(e.target.value)}
             className="editorial-input px-3.5 py-2.5 text-[14px]"
           />
-          <textarea
+          <MentionTextarea
             rows={4}
             required
             value={editContent}
-            onChange={(e) => setEditContent(e.target.value)}
+            onValueChange={setEditContent}
             className="editorial-input p-3 text-[14px]"
           />
           <div className="flex justify-end gap-2.5">

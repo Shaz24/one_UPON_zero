@@ -11,6 +11,7 @@ import { discussionSchema } from '../../lib/validators';
 import { joinCommunity, leaveCommunity, listCommunities } from '../../services/community.service';
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
+import { MentionTextarea } from '../../components/ui/MentionTextarea';
 import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
 import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import {
@@ -57,6 +58,7 @@ export function DiscoverPage() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<NewDiscussionForm>({
     resolver: zodResolver(discussionSchema),
@@ -333,10 +335,13 @@ export function DiscoverPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-medium text-[var(--ink-secondary)]">Thoughts</span>
-            <textarea
+            <MentionTextarea
               rows={4}
-              {...register('content')}
-              placeholder="Give context so others can reply thoughtfully..."
+              value={watch('content') ?? ''}
+              onValueChange={(next) =>
+                setValue('content', next, { shouldValidate: true, shouldDirty: true })
+              }
+              placeholder="Give context so others can reply thoughtfully... (type @username to mention)"
               className="editorial-input p-3 text-[14px]"
             />
             {errors.content && (

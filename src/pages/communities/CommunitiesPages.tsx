@@ -18,6 +18,7 @@ import {
 } from '../../services/community.service';
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
+import { MentionTextarea } from '../../components/ui/MentionTextarea';
 import { CarouselPreset, CircularCarousel } from '../../components/ui/CircularCarousel';
 import {
   Badge,
@@ -686,12 +687,12 @@ export function CommunityDetailsPage() {
               {modError && (
                 <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
               )}
-              <textarea
+              <MentionTextarea
                 rows={4}
                 required
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Write your thoughts..."
+                onValueChange={setContent}
+                placeholder="Write your thoughts... (type @username to mention someone)"
                 className="editorial-input p-3 text-[14px]"
               />
               <MediaAttachmentPicker

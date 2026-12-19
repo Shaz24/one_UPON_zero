@@ -49,6 +49,8 @@ import {
   PageHero,
   UserAvatar,
 } from '../../components/ui/primitives';
+import { LinkedText } from '../../components/ui/LinkedText';
+import { MentionTextarea } from '../../components/ui/MentionTextarea';
 import { AIIntervention, ChatMessage, Conversation } from '../../types/database';
 
 type TimelineEntry =
@@ -615,7 +617,7 @@ export function MessagesPage() {
                           }`}
                         >
                           <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
-                            {msg.content}
+                            <LinkedText text={msg.content} />
                           </p>
                           <p className="font-mono text-[10px] text-[var(--ink-muted)] mt-1">
                             {isMine ? 'You' : msg.sender?.full_name ?? activePartner?.full_name} ·{' '}
@@ -642,10 +644,12 @@ export function MessagesPage() {
                   <p className="text-[12px] text-red-400 px-1">{sendError}</p>
                 )}
                 <div className="flex items-end gap-2.5">
-                  <textarea
+                  <MentionTextarea
                     rows={2}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onValueChange={setDraft}
+                    priorityUsers={[activePartner]}
+                    menuPlacement="top"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
@@ -654,8 +658,9 @@ export function MessagesPage() {
                         }
                       }
                     }}
-                    placeholder="Write a thoughtful message... (Enter to send, Shift+Enter for new line)"
+                    placeholder="Write a thoughtful message... (type @ to mention, Enter to send)"
                     className="editorial-input flex-1 p-3 text-[13.5px] resize-none"
+                    wrapperClassName="flex-1"
                   />
                   <Button
                     type="submit"

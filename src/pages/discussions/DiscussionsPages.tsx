@@ -20,6 +20,7 @@ import { Button, Card, EmptyState, Modal, PageHero, SegmentedTabs } from '../../
 import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
 import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import { StickerPicker } from '../../components/stickers/StickerPicker';
+import { MentionTextarea } from '../../components/ui/MentionTextarea';
 import { StickerItem } from '../../types/database';
 
 export function DiscussionsFeedPage() {
@@ -169,12 +170,12 @@ export function DiscussionsFeedPage() {
           {modError && (
             <ModerationFeedbackBanner error={modError} onClear={() => setModError(null)} />
           )}
-          <textarea
+          <MentionTextarea
             rows={4}
             required
             value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Share your perspective..."
+            onValueChange={setContent}
+            placeholder="Share your perspective... (type @username to mention someone)"
             className="editorial-input p-3 text-[14px]"
           />
           <MediaAttachmentPicker
@@ -222,6 +223,15 @@ export function DiscussionDetailPage() {
   });
 
   const commentTree = useMemo(() => buildCommentTree(flatComments), [flatComments]);
+
+  const threadParticipants = useMemo(() => {
+    const list = [];
+    if (discussion?.author) list.push(discussion.author);
+    for (const c of flatComments) {
+      if (c.author) list.push(c.author);
+    }
+    return list;
+  }, [discussion?.author, flatComments]);
 
   const replyMutation = useMutation({
     mutationFn: () =>
@@ -291,12 +301,13 @@ export function DiscussionDetailPage() {
                 {replyModError && (
                   <ModerationFeedbackBanner error={replyModError} onClear={() => setReplyModError(null)} />
                 )}
-                <textarea
+                <MentionTextarea
                   rows={3}
                   required={!replySticker}
                   value={replyContent}
-                  onChange={(e) => setReplyContent(e.target.value)}
-                  placeholder="Add a thoughtful reply or attach a sticker... (use @username to mention someone)"
+                  onValueChange={setReplyContent}
+                  priorityUsers={threadParticipants}
+                  placeholder="Add a thoughtful reply or attach a sticker... (type @username to mention someone)"
                   className="editorial-input p-3.5 text-[14px]"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -313,7 +324,11 @@ export function DiscussionDetailPage() {
                 No replies yet — share the first thoughtful response.
               </p>
             ) : (
-              <CommentTree comments={commentTree} discussionId={discussion.id} />
+              <CommentTree
+                comments={commentTree}
+                discussionId={discussion.id}
+                priorityUsers={threadParticipants}
+              />
             )}
           </Card>
         </>

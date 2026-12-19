@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { isBlockedAdultUrl } from '../../lib/adultLinks';
+import { MENTION_TOKEN_REGEX } from '../../lib/mentions';
 
 const URL_PATTERN =
   /((?:https?:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|edu|gov|in|ai|app|co|me|xyz)(?:\/[^\s<>]*)?)/gi;
@@ -42,6 +44,42 @@ function toSafeHref(candidate: string): string | null {
   }
 }
 
+function renderTextWithMentions(segment: string, keyPrefix: string): React.ReactNode[] {
+  if (!segment) return [];
+  const out: React.ReactNode[] = [];
+  let cursor = 0;
+
+  for (const match of segment.matchAll(MENTION_TOKEN_REGEX)) {
+    const fullIndex = match.index ?? 0;
+    const prefix = match[1] ?? '';
+    const username = match[2];
+    const atIndex = fullIndex + prefix.length;
+
+    if (atIndex > cursor) {
+      out.push(segment.slice(cursor, atIndex));
+    }
+
+    out.push(
+      <Link
+        key={`${keyPrefix}-mention-${atIndex}-${username}`}
+        to={`/profile/${username}`}
+        onClick={(e) => e.stopPropagation()}
+        className="inline-flex items-center rounded-md px-1 py-0.5 mx-0.5 bg-[var(--accent-soft)] text-[var(--accent)] hover:underline font-medium transition-colors"
+      >
+        @{username}
+      </Link>
+    );
+
+    cursor = atIndex + 1 + username.length;
+  }
+
+  if (cursor < segment.length) {
+    out.push(segment.slice(cursor));
+  }
+
+  return out;
+}
+
 export function LinkedText({ text }: { text: string }) {
   if (!text) return null;
 
@@ -58,7 +96,7 @@ export function LinkedText({ text }: { text: string }) {
     }
 
     if (matchIndex > lastIndex) {
-      nodes.push(text.slice(lastIndex, matchIndex));
+      nodes.push(...renderTextWithMentions(text.slice(lastIndex, matchIndex), `seg-${lastIndex}`));
     }
 
     const { clean, trailing } = splitTrailingPunctuation(rawMatch);
@@ -89,14 +127,14 @@ export function LinkedText({ text }: { text: string }) {
       );
       if (trailing) nodes.push(trailing);
     } else {
-      nodes.push(rawMatch);
+      nodes.push(...renderTextWithMentions(rawMatch, `raw-${matchIndex}`));
     }
 
     lastIndex = matchIndex + rawMatch.length;
   }
 
   if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
+    nodes.push(...renderTextWithMentions(text.slice(lastIndex), `tail-${lastIndex}`));
   }
 
   return <>{nodes}</>;

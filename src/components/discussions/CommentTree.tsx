@@ -9,20 +9,29 @@ import { ModerationOutcomeError } from '../../lib/mediaModeration';
 import { createComment, deleteComment, toggleCommentReaction } from '../../services/discussion.service';
 import { Button, UserAvatar } from '../ui/primitives';
 import { LinkedText } from '../ui/LinkedText';
+import { MentionTextarea } from '../ui/MentionTextarea';
+import { MentionCandidate } from '../../services/profile.service';
 import { ModerationFeedbackBanner, ReportDialog } from '../moderation/ModerationModals';
 import { StickerPicker } from '../stickers/StickerPicker';
 
 export function CommentTree({
   comments,
   discussionId,
+  priorityUsers = [],
 }: {
   comments: DiscussionComment[];
   discussionId: string;
+  priorityUsers?: Array<MentionCandidate | null | undefined>;
 }) {
   return (
     <div className="flex flex-col gap-3.5">
       {comments.map((comment) => (
-        <CommentNode key={comment.id} comment={comment} discussionId={discussionId} />
+        <CommentNode
+          key={comment.id}
+          comment={comment}
+          discussionId={discussionId}
+          priorityUsers={priorityUsers}
+        />
       ))}
     </div>
   );
@@ -31,9 +40,11 @@ export function CommentTree({
 function CommentNode({
   comment,
   discussionId,
+  priorityUsers = [],
 }: {
   comment: DiscussionComment;
   discussionId: string;
+  priorityUsers?: Array<MentionCandidate | null | undefined>;
 }) {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
@@ -221,12 +232,13 @@ function CommentNode({
               {replyModError && (
                 <ModerationFeedbackBanner error={replyModError} onClear={() => setReplyModError(null)} />
               )}
-              <textarea
+              <MentionTextarea
                 rows={2}
                 required={!replySticker}
                 value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
-                placeholder="Write a thoughtful reply or attach a sticker..."
+                onValueChange={setReplyContent}
+                priorityUsers={priorityUsers}
+                placeholder="Write a thoughtful reply or attach a sticker... (type @username to mention)"
                 className="editorial-input p-2.5 text-[13px]"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -248,7 +260,12 @@ function CommentNode({
       {comment.replies && comment.replies.length > 0 && (
         <div className="ml-4 pl-4 md:ml-5 md:pl-5 border-l-2 border-[var(--accent-border)] flex flex-col gap-3">
           {comment.replies.map((child) => (
-            <CommentNode key={child.id} comment={child} discussionId={discussionId} />
+            <CommentNode
+              key={child.id}
+              comment={child}
+              discussionId={discussionId}
+              priorityUsers={priorityUsers}
+            />
           ))}
         </div>
       )}

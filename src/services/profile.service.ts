@@ -261,3 +261,34 @@ export async function listUserDiscussions(userId: string): Promise<Discussion[]>
   if (error) throw error;
   return ((data ?? []) as Discussion[]).map((d) => ({ ...d, has_reacted: false }));
 }
+
+export type MentionCandidate = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+
+export async function searchMentionCandidates(
+  query: string,
+  excludeUserId?: string,
+  limit = 6
+): Promise<MentionCandidate[]> {
+  const supabase = getSupabaseClient();
+  const clean = query.replace(/[^a-zA-Z0-9_\s]/g, '').trim();
+
+  let req = supabase
+    .from('profiles')
+    .select('id, username, full_name, avatar_url')
+    .eq('account_status', 'active')
+    .order('username', { ascending: true })
+    .limit(limit);
+
+  if (excludeUserId) {
+    req = req.neq('id', excludeUserId);
+  }
+
+  if (clean) {
+    const pattern = `%${clean}%`;
+    req = req.or(`username.ilike.${pattern},full_name.ilike.${pattern}`);
+  }
+
+  const { data, error } = await req;
+  if (error) throw error;
+  return (data ?? []) as MentionCandidate[];
+}
