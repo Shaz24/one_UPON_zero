@@ -5,6 +5,7 @@ import {
   Ban,
   Flag,
   MapPin,
+  MessageCircle,
   MessageSquareText,
   Sparkles,
   UserCheck,
@@ -32,6 +33,7 @@ import {
   listUserJoinedCommunities,
 } from '../../services/profile.service';
 import { blockUser } from '../../services/moderation.service';
+import { getOrCreateConversation } from '../../services/chat.service';
 import { ReportDialog } from '../../components/moderation/ModerationModals';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import {
@@ -48,6 +50,7 @@ import {
 export function PeoplePage() {
   const { user } = useAuth();
   const { pushPopup } = useNotificationPopup();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -155,6 +158,16 @@ export function PeoplePage() {
     },
     onSettled: () => {
       setBusyTargetId(null);
+    },
+  });
+
+  const messageMutation = useMutation({
+    mutationFn: (otherUserId: string) => getOrCreateConversation(otherUserId),
+    onSuccess: (conv) => {
+      navigate(`/messages/${conv.id}`);
+    },
+    onError: (err) => {
+      setActionError(formatConnectionError(err));
     },
   });
 
@@ -492,14 +505,24 @@ export function PeoplePage() {
                       </p>
                     </div>
                   </Link>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => removeMutation.mutate(conn.id)}
-                  >
-                    <UserMinus className="w-4 h-4" />
-                    <span>Remove</span>
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={messageMutation.isPending}
+                      onClick={() => messageMutation.mutate(other.id)}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Message</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => removeMutation.mutate(conn.id)}
+                    >
+                      <UserMinus className="w-4 h-4" />
+                      <span>Remove</span>
+                    </Button>
+                  </div>
                 </Card>
               );
             })
@@ -606,6 +629,14 @@ export function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['people-recommendations', user?.id] });
       navigate('/settings');
     },
+  });
+
+  const profileMessageMutation = useMutation({
+    mutationFn: () => getOrCreateConversation(viewedProfile!.id),
+    onSuccess: (conv) => {
+      navigate(`/messages/${conv.id}`);
+    },
+    onError: (err) => setProfileConnectError(formatConnectionError(err)),
   });
 
   return (
@@ -726,6 +757,14 @@ export function ProfilePage() {
                           <Badge variant="success" className="px-3 py-1.5">
                             Connected
                           </Badge>
+                          <Button
+                            size="sm"
+                            disabled={profileMessageMutation.isPending}
+                            onClick={() => profileMessageMutation.mutate()}
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                            <span>Message</span>
+                          </Button>
                           <Button
                             size="sm"
                             variant="secondary"

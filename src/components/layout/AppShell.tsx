@@ -6,6 +6,7 @@ import {
   Bell,
   Compass,
   Menu,
+  MessageCircle,
   MessageSquarePlus,
   MessageSquareText,
   Search,
@@ -39,12 +40,14 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 interface AppShellProps {
   rightSidebarExtras?: React.ReactNode;
   activeDiscussionId?: string;
+  activeConversationId?: string;
   children: React.ReactNode;
 }
 
 export function AppShell({
   rightSidebarExtras,
   activeDiscussionId,
+  activeConversationId,
   children,
 }: AppShellProps) {
   const { profile, user, isConfigured } = useAuth();
@@ -57,7 +60,7 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState('');
 
-  useRealtimeSubscriptions(user?.id, activeDiscussionId);
+  useRealtimeSubscriptions(user?.id, activeDiscussionId, activeConversationId);
 
   const { data: notifications = [] } = useQuery({
     queryKey: ['notifications', user?.id],
@@ -150,6 +153,7 @@ export function AppShell({
     { to: '/discover', label: 'Discover', icon: Compass },
     { to: '/communities', label: 'Communities', icon: Users },
     { to: '/discussions', label: 'Discussions', icon: MessageSquareText },
+    { to: '/messages', label: 'Messages', icon: MessageCircle },
     { to: '/people', label: 'People', icon: UserSearch },
   ];
 

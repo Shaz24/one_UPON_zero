@@ -2,7 +2,11 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { isSupabaseConfigured, supabase } from '../integrations/supabase/client';
 
-export function useRealtimeSubscriptions(userId?: string, activeDiscussionId?: string) {
+export function useRealtimeSubscriptions(
+  userId?: string,
+  activeDiscussionId?: string,
+  activeConversationId?: string
+) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -57,10 +61,82 @@ export function useRealtimeSubscriptions(userId?: string, activeDiscussionId?: s
           queryClient.invalidateQueries({ queryKey: ['connections', userId] });
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'conversations',
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['conversations', userId] });
+          if (activeConversationId) {
+            queryClient.invalidateQueries({ queryKey: ['conversation', activeConversationId] });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'messages',
+          ...(activeConversationId ? { filter: `conversation_id=eq.${activeConversationId}` } : {}),
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['conversations', userId] });
+          if (activeConversationId) {
+            queryClient.invalidateQueries({ queryKey: ['messages', activeConversationId] });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ai_conversation_settings',
+          ...(activeConversationId ? { filter: `conversation_id=eq.${activeConversationId}` } : {}),
+        },
+        () => {
+          if (activeConversationId) {
+            queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ai_interventions',
+          ...(activeConversationId ? { filter: `conversation_id=eq.${activeConversationId}` } : {}),
+        },
+        () => {
+          if (activeConversationId) {
+            queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] });
+            queryClient.invalidateQueries({ queryKey: ['ai-usage', activeConversationId] });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ai_feedback',
+          ...(activeConversationId ? { filter: `conversation_id=eq.${activeConversationId}` } : {}),
+        },
+        () => {
+          if (activeConversationId) {
+            queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] });
+          }
+        }
+      )
       .subscribe();
 
     return () => {
       supabase?.removeChannel(channel);
     };
-  }, [userId, activeDiscussionId, queryClient]);
+  }, [userId, activeDiscussionId, activeConversationId, queryClient]);
 }

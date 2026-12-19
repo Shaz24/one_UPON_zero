@@ -1,0 +1,678 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  MessageCircle,
+  Send,
+  Sparkles,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
+import { AppShell } from '../../components/layout/AppShell';
+import {
+  AICompanionPanel,
+  AICompanionTriggerButton,
+} from '../../components/ai/AICompanionPanel';
+import { AIInterventionCard } from '../../components/ai/AIInterventionCard';
+import { evaluateAICompanionStatus } from '../../lib/aiCompanion';
+import { formatRelativeTime } from '../../lib/utils';
+import {
+  checkConversationRevival,
+  deleteAIHistory,
+  dismissAIIntervention,
+  evaluateMessageForAI,
+  getAISettings,
+  getConversationUsageToday,
+  listAIInterventions,
+  reportAIIntervention,
+  requestAIIntervention,
+  submitAIFeedback,
+  updateAIConversationSettings,
+} from '../../services/aiCompanion.service';
+import {
+  getConversationById,
+  getOrCreateConversation,
+  listConversations,
+  listMessages,
+  sendMessage,
+  softDeleteConversation,
+} from '../../services/chat.service';
+import { listConnections } from '../../services/people.service';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHero,
+  UserAvatar,
+} from '../../components/ui/primitives';
+import { AIIntervention, ChatMessage, Conversation } from '../../types/database';
+
+type TimelineEntry =
+  | { kind: 'message'; createdAt: string; item: ChatMessage }
+  | { kind: 'ai'; createdAt: string; item: AIIntervention };
+
+export function MessagesPage() {
+  const { conversationId } = useParams<{ conversationId?: string }>();
+  const { user } = useAuth();
+  const { pushPopup } = useNotificationPopup();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [aiBusyAction, setAiBusyAction] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const timelineEndRef = useRef<HTMLDivElement | null>(null);
+  const revivalCheckedForMsgRef = useRef<string | null>(null);
+
+  const { data: conversations = [], isLoading: convsLoading } = useQuery({
+    queryKey: ['conversations', user?.id],
+    queryFn: () => listConversations(user!.id),
+    enabled: Boolean(user?.id),
+  });
+
+  const { data: connections = [] } = useQuery({
+    queryKey: ['connections', user?.id],
+    queryFn: () => listConnections(user!.id),
+    enabled: Boolean(user?.id),
+  });
+
+  const activeConversationId = conversationId ?? conversations[0]?.id;
+
+  const { data: activeConversation } = useQuery({
+    queryKey: ['conversation', activeConversationId],
+    queryFn: () => getConversationById(activeConversationId!),
+    enabled: Boolean(activeConversationId),
+  });
+
+  const { data: messages = [], isLoading: msgsLoading } = useQuery({
+    queryKey: ['messages', activeConversationId],
+    queryFn: () => listMessages(activeConversationId!),
+    enabled: Boolean(activeConversationId),
+  });
+
+  const { data: aiSettings } = useQuery({
+    queryKey: ['ai-settings', activeConversationId],
+    queryFn: () => getAISettings(activeConversationId!),
+    enabled: Boolean(activeConversationId),
+  });
+
+  const { data: aiInterventions = [] } = useQuery({
+    queryKey: ['ai-interventions', activeConversationId],
+    queryFn: () => listAIInterventions(activeConversationId!),
+    enabled: Boolean(activeConversationId),
+  });
+
+  const { data: aiUsage } = useQuery({
+    queryKey: ['ai-usage', activeConversationId],
+    queryFn: () => getConversationUsageToday(activeConversationId!),
+    enabled: Boolean(activeConversationId),
+  });
+
+  const activeStatus = useMemo(
+    () => evaluateAICompanionStatus(aiSettings, user?.id),
+    [aiSettings, user?.id]
+  );
+
+  const timeline = useMemo<TimelineEntry[]>(() => {
+    const combined: TimelineEntry[] = [
+      ...messages.map((m) => ({ kind: 'message' as const, createdAt: m.created_at, item: m })),
+      ...aiInterventions.map((a) => ({ kind: 'ai' as const, createdAt: a.created_at, item: a })),
+    ];
+    combined.sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    return combined;
+  }, [messages, aiInterventions]);
+
+  useEffect(() => {
+    timelineEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [timeline.length]);
+
+  // Passive idle watcher for Conversation Revival (backend enforces all thresholds)
+  useEffect(() => {
+    if (!activeConversationId || !activeStatus.active || !aiSettings?.revival_enabled) return;
+    const totalCount = activeConversation?.message_count ?? messages.length;
+    if (totalCount < (aiSettings.revival_min_messages ?? 6)) return;
+    const lastMessage = messages[messages.length - 1];
+    const lastAt = activeConversation?.last_message_at ?? lastMessage?.created_at;
+    if (!lastAt || !lastMessage) return;
+
+    if (revivalCheckedForMsgRef.current === lastMessage.id) return;
+
+    const idleThresholdMs = (aiSettings.revival_inactivity_minutes ?? 4) * 60_000;
+    const elapsedMs = Date.now() - new Date(lastAt).getTime();
+    const waitMs = Math.max(1500, idleThresholdMs - elapsedMs);
+
+    const timer = window.setTimeout(async () => {
+      revivalCheckedForMsgRef.current = lastMessage.id;
+      const res = await checkConversationRevival(activeConversationId);
+      if (res.intervened) {
+        queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] });
+        queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
+      }
+    }, waitMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    activeConversationId,
+    activeConversation?.last_message_at,
+    activeConversation?.message_count,
+    activeStatus.active,
+    aiSettings?.revival_enabled,
+    aiSettings?.revival_inactivity_minutes,
+    aiSettings?.revival_min_messages,
+    messages,
+    queryClient,
+  ]);
+
+  const startConversationMutation = useMutation({
+    mutationFn: (otherUserId: string) => getOrCreateConversation(otherUserId),
+    onSuccess: (conv) => {
+      queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] });
+      navigate(`/messages/${conv.id}`);
+    },
+    onError: (err) => {
+      setSendError(err instanceof Error ? err.message : 'Unable to start conversation.');
+    },
+  });
+
+  const sendMessageMutation = useMutation({
+    mutationFn: async (text: string) => {
+      if (!activeConversationId || !user?.id) throw new Error('Select a conversation first.');
+      return sendMessage({
+        conversationId: activeConversationId,
+        senderId: user.id,
+        content: text,
+      });
+    },
+    onMutate: () => setSendError(null),
+    onSuccess: async () => {
+      setDraft('');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['messages', activeConversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] }),
+        queryClient.invalidateQueries({ queryKey: ['conversation', activeConversationId] }),
+      ]);
+      if (activeConversationId) {
+        const evalRes = await evaluateMessageForAI(activeConversationId);
+        if (evalRes.intervened) {
+          queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] });
+          queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
+          queryClient.invalidateQueries({ queryKey: ['ai-usage', activeConversationId] });
+        }
+      }
+    },
+    onError: (err) => {
+      setSendError(err instanceof Error ? err.message : 'Failed to send message.');
+    },
+  });
+
+  const deleteConversationMutation = useMutation({
+    mutationFn: (convId: string) => softDeleteConversation(convId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] });
+      navigate('/messages');
+      pushPopup({
+        label: 'CONVERSATION',
+        title: 'Conversation removed from your inbox',
+        tone: 'info',
+      });
+    },
+  });
+
+  const getPartner = (conv: Conversation) =>
+    conv.participant_one_id === user?.id ? conv.participant_two : conv.participant_one;
+
+  const activePartner = activeConversation ? getPartner(activeConversation) : undefined;
+
+  const existingPartnerIds = new Set(
+    conversations.map((c) =>
+      c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id
+    )
+  );
+
+  const connectedWithoutChat = connections
+    .filter((c) => c.status === 'accepted')
+    .map((c) => (c.requester_id === user?.id ? c.addressee : c.requester))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p && !existingPartnerIds.has(p.id)));
+
+  const handleUpdateAISettings = async (updates: Parameters<typeof updateAIConversationSettings>[3]) => {
+    if (!activeConversationId || !user?.id) return;
+    setAiBusyAction('settings');
+    setAiError(null);
+    try {
+      await updateAIConversationSettings(activeConversationId, user.id, aiSettings ?? null, updates);
+      await queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not update AI settings.');
+    } finally {
+      setAiBusyAction(null);
+    }
+  };
+
+  const handleAskAI = async (params: {
+    action: 'ask_ai' | 'another_perspective' | 'clarify' | 'fact_check';
+    mode?: Parameters<typeof requestAIIntervention>[0]['mode'];
+    promptFocus?: string;
+  }) => {
+    if (!activeConversationId) return;
+    setAiBusyAction(params.action);
+    setAiError(null);
+    try {
+      await requestAIIntervention({
+        conversationId: activeConversationId,
+        action: params.action,
+        mode: params.mode,
+        promptFocus: params.promptFocus,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['ai-usage', activeConversationId] }),
+      ]);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'oneUPONzero AI could not respond right now.');
+    } finally {
+      setAiBusyAction(null);
+    }
+  };
+
+  const handleDeleteAIHistory = async () => {
+    if (!activeConversationId) return;
+    setAiBusyAction('delete');
+    setAiError(null);
+    try {
+      await deleteAIHistory(activeConversationId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] }),
+      ]);
+      pushPopup({
+        label: 'PRIVACY',
+        title: 'AI intervention history deleted',
+        tone: 'info',
+      });
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not delete AI history.');
+    } finally {
+      setAiBusyAction(null);
+    }
+  };
+
+  return (
+    <AppShell activeConversationId={activeConversationId}>
+      <PageHero
+        eyebrow="PRIVATE CONVERSATIONS"
+        icon={<MessageCircle className="w-3.5 h-3.5" />}
+        title="Messages"
+        description="Thoughtful 1-on-1 conversations with your connections, optionally joined by oneUPONzero AI when both participants consent."
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-4 items-start">
+        {/* Conversation List */}
+        <Card className="p-3.5 flex flex-col gap-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
+              Conversations ({conversations.length})
+            </h2>
+            <Link to="/people?tab=connected" className="text-[11.5px] text-[var(--ink-muted)] hover:text-[var(--accent)]">
+              Connections
+            </Link>
+          </div>
+
+          {convsLoading ? (
+            <p className="text-[13px] text-[var(--ink-muted)] px-1 py-2">Loading chats...</p>
+          ) : conversations.length === 0 ? (
+            <p className="text-[12.5px] text-[var(--ink-muted)] px-1 py-2">
+              No active conversations yet. Start one with a connection below.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {conversations.map((conv) => {
+                const partner = getPartner(conv);
+                const selected = conv.id === activeConversationId;
+                return (
+                  <button
+                    key={conv.id}
+                    type="button"
+                    onClick={() => navigate(`/messages/${conv.id}`)}
+                    className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
+                      selected
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]'
+                        : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
+                    }`}
+                  >
+                    <UserAvatar
+                      src={partner?.avatar_url}
+                      name={partner?.full_name ?? 'Member'}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
+                          {partner?.full_name ?? 'Curious Peer'}
+                        </p>
+                        {conv.last_message_at && (
+                          <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
+                            {formatRelativeTime(conv.last_message_at)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11.5px] text-[var(--ink-muted)] truncate">
+                        {conv.last_message_preview || 'Start a conversation...'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {connectedWithoutChat.length > 0 && (
+            <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-col gap-1.5">
+              <p className="px-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                Start chat with connection
+              </p>
+              {connectedWithoutChat.slice(0, 6).map((person) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  disabled={startConversationMutation.isPending}
+                  onClick={() => startConversationMutation.mutate(person.id)}
+                  className="w-full text-left p-2 rounded-xl hover:bg-[var(--bg-elevated)] flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <UserAvatar src={person.avatar_url} name={person.full_name} size="sm" />
+                    <span className="text-[12.5px] font-medium text-[var(--ink-primary)] truncate">
+                      {person.full_name}
+                    </span>
+                  </span>
+                  <Badge variant="muted">Chat</Badge>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Active Conversation Thread + oneUPONzero AI Companion */}
+        {!activeConversationId || !activeConversation ? (
+          <EmptyState
+            icon={<UserPlus className="w-5 h-5" />}
+            title="Select or start a conversation"
+            description="Connect with curious peers in People, then open a private conversation where you can optionally invite oneUPONzero AI as a third perspective."
+            action={
+              <Link to="/people">
+                <Button size="sm">Discover people</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Card className="overflow-hidden flex flex-col">
+              {/* Conversation Header with small AI icon beside header */}
+              <header className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Link
+                    to="/messages"
+                    className="lg:hidden w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--ink-muted)]"
+                    aria-label="All conversations"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to={`/profile/${activePartner?.username ?? ''}`}
+                    className="flex items-center gap-3 min-w-0 group"
+                  >
+                    <UserAvatar
+                      src={activePartner?.avatar_url}
+                      name={activePartner?.full_name ?? 'Member'}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-display text-[15.5px] font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)] truncate">
+                        {activePartner?.full_name ?? 'Curious Peer'}
+                      </h2>
+                      <p className="font-mono text-[11px] text-[var(--ink-muted)] truncate">
+                        @{activePartner?.username ?? 'member'}
+                      </p>
+                    </div>
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <AICompanionTriggerButton
+                    settings={aiSettings}
+                    currentUserId={user?.id}
+                    open={aiPanelOpen}
+                    onToggle={() => setAiPanelOpen((prev) => !prev)}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Delete conversation"
+                    title="Delete conversation"
+                    onClick={() => deleteConversationMutation.mutate(activeConversation.id)}
+                    className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-red-400 hover:border-red-400/40 flex items-center justify-center transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </header>
+
+              {/* Visible AI Participation Indicator Banner */}
+              {activeStatus.active ? (
+                <div className="px-4 py-2 bg-[#090D16]/90 border-b border-[#398BFF]/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#B9CEFF]">
+                  <span className="inline-flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-[#65C9FF]" />
+                    <span>
+                      <strong className="text-white keep-white">oneUPONzero AI</strong> is active
+                      as a third perspective · Both participants consented
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiPanelOpen(true)}
+                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                  >
+                    Manage AI controls
+                  </button>
+                </div>
+              ) : activeStatus.partnerConsent && !activeStatus.myConsent ? (
+                <div className="px-4 py-2 bg-[#101827]/90 border-b border-amber-400/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-200">
+                  <span>
+                    {activePartner?.full_name ?? 'Your partner'} consented to{' '}
+                    <strong>oneUPONzero AI</strong>. Open AI settings to consent or keep AI off.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiPanelOpen(true)}
+                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                  >
+                    Review consent
+                  </button>
+                </div>
+              ) : null}
+
+              {/* Expandable AI Companion Settings & Controls Panel */}
+              {aiPanelOpen && user?.id && (
+                <div className="p-3 sm:p-4 border-b border-[var(--border-hairline)] bg-[#060912]/60">
+                  <AICompanionPanel
+                    open={aiPanelOpen}
+                    onClose={() => setAiPanelOpen(false)}
+                    settings={aiSettings}
+                    usage={aiUsage}
+                    currentUserId={user.id}
+                    partnerName={activePartner?.full_name ?? 'your partner'}
+                    busyAction={aiBusyAction}
+                    errorMessage={aiError}
+                    onUpdateSettings={handleUpdateAISettings}
+                    onAskAI={handleAskAI}
+                    onDeleteHistory={handleDeleteAIHistory}
+                  />
+                </div>
+              )}
+
+              {/* Chat + AI Intervention Timeline */}
+              <div className="p-4 sm:p-5 flex flex-col gap-3.5 min-h-[360px] max-h-[60vh] overflow-y-auto">
+                {msgsLoading ? (
+                  <p className="text-[13px] text-[var(--ink-muted)]">Loading messages...</p>
+                ) : timeline.length === 0 ? (
+                  <div className="my-auto text-center py-10 flex flex-col items-center gap-2">
+                    <Sparkles className="w-6 h-6 text-[#65C9FF]" />
+                    <p className="text-[14px] font-medium text-[var(--ink-primary)]">
+                      Start your conversation with {activePartner?.full_name ?? 'your peer'}
+                    </p>
+                    <p className="text-[12.5px] text-[var(--ink-muted)] max-w-md">
+                      Exchange ideas naturally. Whenever both of you opt in, oneUPONzero AI can
+                      join as a transparent third perspective.
+                    </p>
+                  </div>
+                ) : (
+                  timeline.map((entry) => {
+                    if (entry.kind === 'ai' && user?.id) {
+                      return (
+                        <AIInterventionCard
+                          key={`ai-${entry.item.id}`}
+                          intervention={entry.item}
+                          currentUserId={user.id}
+                          onUseSuggestedQuestion={(q) => setDraft(q)}
+                          onFollowUp={(action, focus) =>
+                            handleAskAI({
+                              action,
+                              mode:
+                                action === 'fact_check'
+                                  ? 'fact_explorer'
+                                  : action === 'another_perspective'
+                                  ? 'devils_advocate'
+                                  : 'perspective_bridge',
+                              promptFocus: focus,
+                            })
+                          }
+                          onFeedback={async (rating) => {
+                            await submitAIFeedback({
+                              conversationId: activeConversation.id,
+                              interventionId: entry.item.id,
+                              userId: user.id,
+                              rating,
+                            });
+                            queryClient.invalidateQueries({
+                              queryKey: ['ai-interventions', activeConversation.id],
+                            });
+                          }}
+                          onDismiss={async () => {
+                            await dismissAIIntervention(
+                              activeConversation.id,
+                              entry.item.id,
+                              user.id
+                            );
+                            queryClient.invalidateQueries({
+                              queryKey: ['ai-interventions', activeConversation.id],
+                            });
+                          }}
+                          onReport={async (reason) => {
+                            await reportAIIntervention(
+                              activeConversation.id,
+                              entry.item.id,
+                              user.id,
+                              reason
+                            );
+                            pushPopup({
+                              label: 'REPORTED',
+                              title: 'AI response reported for review',
+                              tone: 'info',
+                            });
+                          }}
+                        />
+                      );
+                    }
+
+                    const msg = entry.item as ChatMessage;
+                    const isMine = msg.sender_id === user?.id;
+                    return (
+                      <div
+                        key={`msg-${msg.id}`}
+                        className={`flex items-end gap-2.5 ${
+                          isMine ? 'justify-end' : 'justify-start'
+                        }`}
+                      >
+                        {!isMine && (
+                          <UserAvatar
+                            src={msg.sender?.avatar_url ?? activePartner?.avatar_url}
+                            name={msg.sender?.full_name ?? activePartner?.full_name ?? 'Member'}
+                            size="sm"
+                          />
+                        )}
+                        <div
+                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 border ${
+                            isMine
+                              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--ink-primary)]'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
+                            {msg.content}
+                          </p>
+                          <p className="font-mono text-[10px] text-[var(--ink-muted)] mt-1">
+                            {isMine ? 'You' : msg.sender?.full_name ?? activePartner?.full_name} ·{' '}
+                            {formatRelativeTime(msg.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={timelineEndRef} />
+              </div>
+
+              {/* Message Composer */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!draft.trim() || sendMessageMutation.isPending) return;
+                  sendMessageMutation.mutate(draft);
+                }}
+                className="p-3.5 sm:p-4 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/60 flex flex-col gap-2"
+              >
+                {sendError && (
+                  <p className="text-[12px] text-red-400 px-1">{sendError}</p>
+                )}
+                <div className="flex items-end gap-2.5">
+                  <textarea
+                    rows={2}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if (draft.trim() && !sendMessageMutation.isPending) {
+                          sendMessageMutation.mutate(draft);
+                        }
+                      }
+                    }}
+                    placeholder="Write a thoughtful message... (Enter to send, Shift+Enter for new line)"
+                    className="editorial-input flex-1 p-3 text-[13.5px] resize-none"
+                  />
+                  <Button
+                    type="submit"
+                    size="md"
+                    disabled={!draft.trim() || sendMessageMutation.isPending}
+                  >
+                    <Send className="w-4 h-4" />
+                    <span className="hidden sm:inline">
+                      {sendMessageMutation.isPending ? 'Sending...' : 'Send'}
+                    </span>
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}

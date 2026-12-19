@@ -67,6 +67,9 @@ const DiscussionDetailPage = React.lazy(() =>
 const PeoplePage = React.lazy(() =>
   import('./pages/people/PeoplePages').then((m) => ({ default: m.PeoplePage }))
 );
+const MessagesPage = React.lazy(() =>
+  import('./pages/messages/MessagesPage').then((m) => ({ default: m.MessagesPage }))
+);
 const ProfilePage = React.lazy(() =>
   import('./pages/people/PeoplePages').then((m) => ({ default: m.ProfilePage }))
 );
@@ -214,6 +217,22 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <PeoplePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/messages"
+                element={
+                  <ProtectedRoute>
+                    <MessagesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/messages/:conversationId"
+                element={
+                  <ProtectedRoute>
+                    <MessagesPage />
                   </ProtectedRoute>
                 }
               />
