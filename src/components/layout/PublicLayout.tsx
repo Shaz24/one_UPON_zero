@@ -1,15 +1,51 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { BrandLogo } from '../ui/BrandLogo';
-import { Button } from '../ui/primitives';
-import { ThemeToggle } from '../ui/ThemeToggle';
+import CardNav, { CardNavItem, CardNavRouterLink } from '../ui/CardNav';
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { user, isConfigured } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === 'light';
+
+  const navItems: CardNavItem[] = [
+    {
+      label: 'Platform',
+      description: 'Interest-first matching and calm real conversations.',
+      links: [
+        { label: 'How it works', href: '/how-it-works' },
+        { label: 'About oneUPONzero', href: '/about' },
+        { label: 'Help & FAQ', href: '/help' },
+      ],
+    },
+    {
+      label: 'Communities',
+      description: 'Curiosity circles from astrophysics to philosophy.',
+      links: [
+        { label: 'Explore circles', href: '/communities' },
+        { label: 'Discussions', href: '/discussions' },
+        { label: 'Privacy & safety', href: '/privacy' },
+      ],
+    },
+    {
+      label: 'Get Started',
+      description: 'Join free or switch your reading appearance.',
+      links: [
+        ...(user
+          ? [{ label: 'Open Discover', href: '/discover' }]
+          : [
+              { label: 'Log in', href: '/login' },
+              { label: 'Join free', href: '/signup' },
+            ]),
+        { label: isLight ? 'Switch to dark mode' : 'Switch to light mode', onClick: toggleTheme },
+      ],
+    },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
+    <div className="min-h-dvh flex flex-col observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
       {!isConfigured && (
         <div className="relative z-40 bg-[var(--accent-soft)] border-b border-[var(--accent-border)] px-4 py-2 text-center font-mono text-[12px] text-[var(--ink-primary)]">
           Supabase not configured — add <code className="text-[var(--accent)]">VITE_SUPABASE_URL</code> &amp;{' '}
@@ -18,64 +54,29 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-2xl">
-        <div className="max-w-[1240px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl"
-          >
-            <BrandLogo size="sm" />
-            <span className="font-display font-semibold text-[17px] tracking-tight text-[var(--ink-primary)]">
-              oneUPONzero
-            </span>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[var(--bg-elevated)]/80 border border-[var(--border-hairline)]"
-          >
-            {[
-              { to: '/communities', label: 'Communities' },
-              { to: '/about', label: 'About' },
-              { to: '/how-it-works', label: 'How it works' },
-              { to: '/help', label: 'FAQ' },
-            ].map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `px-3.5 py-1 rounded-full text-[13px] font-medium transition-all ${
-                    isActive
-                      ? 'bg-[var(--bg-card)] text-[var(--accent)] shadow-sm border border-[var(--border-hairline)]'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle compact />
-            {user ? (
-              <Link to="/discover">
-                <Button size="sm">Open Discover</Button>
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="px-3 py-1.5 rounded-xl text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Log in
-                </Link>
-                <Link to="/signup">
-                  <Button size="sm">Join free</Button>
-                </Link>
-              </>
-            )}
-          </div>
+      <header className="sticky top-0 z-30 pt-2.5 sm:pt-3 px-3 sm:px-4 lg:px-6 pointer-events-none">
+        <div className="pointer-events-auto">
+          <CardNav
+            logo={
+              <span className="inline-flex items-center gap-2">
+                <BrandLogo size="sm" />
+                <span className="font-display font-semibold text-[15px] sm:text-[17px] tracking-tight text-[var(--ink-primary)]">
+                  oneUPONzero
+                </span>
+              </span>
+            }
+            logoAlt="oneUPONzero Home"
+            logoHref="/"
+            items={navItems}
+            cta={{ label: user ? 'Open Discover' : 'Join free', href: user ? '/discover' : '/signup' }}
+            theme={isLight ? 'light' : 'dark'}
+            surface="glass"
+            cardEffect="rise"
+            accentColor={isLight ? '#dc2626' : '#ef4444'}
+            maxWidth={1200}
+            cardHeight={164}
+            linkComponent={CardNavRouterLink}
+          />
         </div>
       </header>
 

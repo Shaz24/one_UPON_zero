@@ -29,7 +29,7 @@ import { Badge, Button, Card } from '../../components/ui/primitives';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import FluxLines from '../../components/ui/FluxLines';
 import TechText from '../../components/ui/TechText';
-import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import CardNav, { CardNavItem, CardNavRouterLink } from '../../components/ui/CardNav';
 
 type PreviewTab = 'overview' | 'communities' | 'matching' | 'discussions';
 
@@ -184,11 +184,45 @@ function ResponsiveHeroLogo({ isLight }: { isLight: boolean }) {
 
 export function LandingAtmosPage() {
   const { user, isConfigured } = useAuth();
-  const { theme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const isLight = theme === 'light';
   const [previewTab, setPreviewTab] = useState<PreviewTab>('overview');
   const [activePromptIdx, setActivePromptIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const navItems: CardNavItem[] = [
+    {
+      label: 'Platform',
+      description: 'Calm, chronological interest rooms built for depth.',
+      links: [
+        { label: 'Features', href: '#features' },
+        { label: 'How it works', href: '/how-it-works' },
+        { label: 'FAQ', href: '#faq' },
+      ],
+    },
+    {
+      label: 'Communities',
+      description: 'Connect across astrophysics, philosophy, literature, and AI.',
+      links: [
+        { label: 'Explore communities', href: '/communities' },
+        { label: 'About us', href: '/about' },
+        { label: 'Help & safety', href: '/help' },
+      ],
+    },
+    {
+      label: 'Account',
+      description: 'Start exploring or adjust theme preferences.',
+      links: [
+        ...(user
+          ? [{ label: 'Open Discover', href: '/discover' }]
+          : [
+              { label: 'Log in', href: '/login' },
+              { label: 'Join free', href: '/signup' },
+            ]),
+        { label: isLight ? 'Switch to dark mode' : 'Switch to light mode', onClick: toggleTheme },
+      ],
+    },
+  ];
 
   const { data: communities = [] } = useQuery({
     queryKey: ['public-landing-communities'],
@@ -199,7 +233,7 @@ export function LandingAtmosPage() {
   const activePrompt = PREVIEW_PROMPTS[activePromptIdx];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden atmos-grid-bg">
+    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden atmos-grid-bg">
       {!isConfigured && (
         <div className="relative z-40 bg-[var(--accent-soft)] border-b border-[var(--accent)]/25 px-4 py-2 text-center font-mono text-[12px]">
           Supabase not configured — add <code className="text-[var(--accent)]">VITE_SUPABASE_URL</code> &amp;{' '}
@@ -207,51 +241,30 @@ export function LandingAtmosPage() {
         </div>
       )}
 
-      {/* Minimal Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/88 backdrop-blur-xl">
-        <div className="max-w-[1200px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <BrandLogo size="sm" />
-            <span className="font-display font-semibold text-[17px] tracking-tight text-[var(--ink-primary)]">
-              oneUPONzero
-            </span>
-          </Link>
-
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-[13.5px] font-medium text-[var(--ink-muted)]">
-            <a href="#features" className="hover:text-[var(--ink-primary)] transition-colors">
-              Features
-            </a>
-            <Link to="/communities" className="hover:text-[var(--ink-primary)] transition-colors">
-              Communities
-            </Link>
-            <Link to="/how-it-works" className="hover:text-[var(--ink-primary)] transition-colors">
-              How it works
-            </Link>
-            <a href="#faq" className="hover:text-[var(--ink-primary)] transition-colors">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle compact />
-            {user ? (
-              <Link to="/discover">
-                <Button size="sm">Open Discover</Button>
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="px-3 py-1.5 rounded-xl text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Log in
-                </Link>
-                <Link to="/signup">
-                  <Button size="sm">Join free</Button>
-                </Link>
-              </>
-            )}
-          </div>
+      {/* Floating CardNav Header */}
+      <header className="sticky top-0 z-30 pt-2.5 sm:pt-3 px-3 sm:px-4 lg:px-6 pointer-events-none">
+        <div className="pointer-events-auto">
+          <CardNav
+            logo={
+              <span className="inline-flex items-center gap-2">
+                <BrandLogo size="sm" />
+                <span className="font-display font-semibold text-[15px] sm:text-[17px] tracking-tight text-[var(--ink-primary)]">
+                  oneUPONzero
+                </span>
+              </span>
+            }
+            logoAlt="oneUPONzero Home"
+            logoHref="/"
+            items={navItems}
+            cta={{ label: user ? 'Open Discover' : 'Join free', href: user ? '/discover' : '/signup' }}
+            theme={isLight ? 'light' : 'dark'}
+            surface="glass"
+            cardEffect="rise"
+            accentColor={isLight ? '#dc2626' : '#ef4444'}
+            maxWidth={1200}
+            cardHeight={164}
+            linkComponent={CardNavRouterLink}
+          />
         </div>
       </header>
 
