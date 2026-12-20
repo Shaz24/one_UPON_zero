@@ -102,7 +102,7 @@ export function DiscussionsFeedPage() {
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="relative flex-1 min-w-[220px] flex items-center">
+          <label className="relative flex-1 min-w-0 w-full sm:min-w-[220px] flex items-center">
             <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
             <input
               type="search"

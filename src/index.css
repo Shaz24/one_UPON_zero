@@ -47,6 +47,9 @@ html.dark {
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html.light {
@@ -57,6 +60,7 @@ html.dark {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
     font-family: 'Inter', sans-serif;
+    overscroll-behavior-y: contain;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -71,6 +75,15 @@ html.dark {
   input::placeholder,
   textarea::placeholder {
     color: var(--ink-muted);
+  }
+}
+
+/* Prevent iOS Safari from auto-zooming on focused inputs/textareas < 16px */
+@media (pointer: coarse) and (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
   }
 }
 

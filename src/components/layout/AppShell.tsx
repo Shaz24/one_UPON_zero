@@ -268,7 +268,7 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
+    <div className="min-h-dvh flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
       {/* Subtle Reactive Ambient FluxLines Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
         <FluxLines
@@ -282,20 +282,21 @@ export function AppShell({
           scale={2.2}
           opacity={isLight ? 0.14 : 0.22}
           flowDirection="down"
-          dpr={1.25}
+          mouseInteraction={!isCompactViewport}
+          dpr={isCompactViewport ? 0.75 : 1.25}
         />
       </div>
 
       {/* Unified Top Glass Command Bar */}
-      <header className="sticky top-0 z-30 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-2xl">
-        <div className="max-w-[1400px] mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 shrink-0">
+      <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-xl sm:backdrop-blur-2xl">
+        <div className="max-w-[1400px] mx-auto h-full px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/discover"
-              className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl"
+              className="flex items-center gap-2 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl"
             >
               <BrandLogo size="sm" />
-              <span className="font-display font-semibold text-[16px] tracking-tight text-[var(--ink-primary)]">
+              <span className="font-display font-semibold text-[15px] sm:text-[16px] tracking-tight text-[var(--ink-primary)]">
                 oneUPONzero
               </span>
             </Link>
@@ -317,7 +318,7 @@ export function AppShell({
             </label>
           </form>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link to="/discussions" className="hidden sm:inline-flex">
               <Button size="sm" variant="secondary">
                 <MessageSquarePlus className="w-3.5 h-3.5 text-[var(--accent)]" />
@@ -354,7 +355,7 @@ export function AppShell({
               <Link
                 to={profileUrl}
                 aria-label="Open profile"
-                className="inline-flex items-center gap-2 rounded-full pl-0.5 pr-2 py-0.5 border border-transparent hover:border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)] transition-colors"
+                className="inline-flex items-center gap-2 rounded-full pl-0.5 pr-0.5 xl:pr-2 py-0.5 border border-transparent hover:border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)] transition-colors"
               >
                 <UserAvatar src={profile.avatar_url} name={profile.full_name} size="sm" />
                 <span className="hidden xl:inline text-[12.5px] font-medium text-[var(--ink-primary)] max-w-[100px] truncate">
@@ -367,8 +368,8 @@ export function AppShell({
       </header>
 
       {/* 2-Column Prismatic Observatory Workspace */}
-      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_300px] gap-6 px-4 lg:px-6">
-        <main className="py-6 flex flex-col gap-6 min-w-0">
+      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_300px] gap-4 sm:gap-6 px-3 sm:px-4 lg:px-6">
+        <main className="py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 min-w-0">
           {prefersReduced ? (
             children
           ) : (
@@ -376,7 +377,7 @@ export function AppShell({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col gap-6"
+              className="flex flex-col gap-4 sm:gap-6"
             >
               {children}
             </motion.div>

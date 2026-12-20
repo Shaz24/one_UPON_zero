@@ -648,7 +648,7 @@ export function SettingsPage() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="New password (min 8 chars)"
-              className="editorial-input flex-1 min-w-[220px] px-3.5 py-2 text-[14px]"
+              className="editorial-input flex-1 min-w-0 w-full sm:min-w-[220px] px-3.5 py-2 text-[14px]"
             />
             <Button type="submit" variant="secondary" size="sm">
               Update password

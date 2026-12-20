@@ -32,6 +32,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle('light', theme === 'light');
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+    const themeMeta = document.getElementById('theme-color-meta');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'light' ? '#faf8f9' : '#060507');
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
     } catch {

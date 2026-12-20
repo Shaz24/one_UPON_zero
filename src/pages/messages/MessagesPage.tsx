@@ -318,16 +318,22 @@ export function MessagesPage() {
 
   return (
     <AppShell activeConversationId={activeConversationId}>
-      <PageHero
-        eyebrow="PRIVATE CONVERSATIONS"
-        icon={<MessageCircle className="w-3.5 h-3.5" />}
-        title="Messages"
-        description="Thoughtful 1-on-1 conversations with your connections, optionally joined by oneUPONzero AI when both participants consent."
-      />
+      <div className={activeConversationId && activeConversation ? 'hidden lg:block' : 'block'}>
+        <PageHero
+          eyebrow="PRIVATE CONVERSATIONS"
+          icon={<MessageCircle className="w-3.5 h-3.5" />}
+          title="Messages"
+          description="Thoughtful 1-on-1 conversations with your connections, optionally joined by oneUPONzero AI when both participants consent."
+        />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-4 items-start">
-        {/* Conversation List */}
-        <Card className="p-3.5 flex flex-col gap-3">
+        {/* Conversation List (hidden on mobile when an active chat is open) */}
+        <Card
+          className={`p-3.5 flex-col gap-3 ${
+            activeConversationId && activeConversation ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           <div className="flex items-center justify-between px-1">
             <h2 className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
               Conversations ({conversations.length})
@@ -413,7 +419,7 @@ export function MessagesPage() {
 
         {/* Active Conversation Thread + oneUPONzero AI Companion */}
         {!activeConversationId || !activeConversation ? (
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden hidden lg:block">
             <div
               aria-hidden="true"
               className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
@@ -590,7 +596,7 @@ export function MessagesPage() {
               )}
 
               {/* Chat + AI Intervention Timeline */}
-              <div className="p-4 sm:p-5 flex flex-col gap-3.5 min-h-[360px] max-h-[60vh] overflow-y-auto">
+              <div className="p-3.5 sm:p-5 flex flex-col gap-3.5 min-h-[280px] sm:min-h-[360px] max-h-[55dvh] sm:max-h-[60vh] overflow-y-auto overscroll-contain">
                 {msgsLoading ? (
                   <p className="text-[13px] text-[var(--ink-muted)]">Loading messages...</p>
                 ) : timeline.length === 0 ? (
@@ -680,7 +686,7 @@ export function MessagesPage() {
                           />
                         )}
                         <div
-                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 border ${
+                          className={`max-w-[85%] sm:max-w-[78%] rounded-2xl px-3.5 sm:px-4 py-2 sm:py-2.5 border ${
                             isMine
                               ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--ink-primary)]'
                               : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-primary)]'

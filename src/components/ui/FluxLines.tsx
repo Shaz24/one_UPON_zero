@@ -413,7 +413,11 @@ export function FluxLines({
       const s = settingsRef.current;
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
-      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const isCoarseTouch =
+        typeof window !== 'undefined' &&
+        (window.matchMedia?.('(pointer: coarse)').matches || width < 640);
+      const cap = isCoarseTouch ? 0.85 : 2;
+      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, cap);
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       render();
@@ -431,6 +435,7 @@ export function FluxLines({
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!settingsRef.current.mouseInteraction || event.pointerType !== 'mouse') return;
       const wasInside = pointer.inside;
       locate(event);
       if (pointer.inside && !wasInside && magnet.active < 0.05) {
@@ -441,8 +446,10 @@ export function FluxLines({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      onPointerMove(event);
-      if (!pointer.inside || !settingsRef.current.clickSwirl || reduce) return;
+      if (!settingsRef.current.clickSwirl || reduce) return;
+      if (!settingsRef.current.mouseInteraction && event.pointerType === 'mouse') return;
+      locate(event);
+      if (!pointer.inside) return;
       swirl.x = pointer.x;
       swirl.y = pointer.y;
       swirl.age = 0;
