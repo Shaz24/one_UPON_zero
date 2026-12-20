@@ -245,7 +245,7 @@ function DockMenu({
     let origin: string;
     if (side === 'bottom' || side === 'top') {
       left = clamp(x - width / 2, MARGIN, vw - MARGIN - width);
-      top = side === 'bottom' ? y - TAIL - height : y + TAIL;
+      top = clamp(side === 'bottom' ? y - TAIL - height : y + TAIL, MARGIN, vh - MARGIN - height);
       at = clamp(x - left, MENU_RADIUS + TAIL_HALF, width - MENU_RADIUS - TAIL_HALF);
       origin = `${at}px ${side === 'bottom' ? height + TAIL : -TAIL}px`;
     } else if (side === 'left' || side === 'right') {
@@ -643,14 +643,19 @@ export default function Dock({
     const host = root.offsetParent ?? document.documentElement;
     const measure = () => {
       const s = settingsRef.current;
-      const room = (s.vertical ? host.clientHeight : host.clientWidth) - EDGE * 2;
+      const margin = host.clientWidth < 640 ? 8 : EDGE;
+      const room = (s.vertical ? host.clientHeight : host.clientWidth) - margin * 2;
       const next = s.length > 0 ? Math.min(1, Math.max(0.4, room / s.length)) : 1;
       setFit(Math.round(next * 1000) / 1000);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(host);
-    return () => observer.disconnect();
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [length, vertical, rawPeak, rawBase]);
 
   useEffect(() => {
@@ -864,11 +869,18 @@ export default function Dock({
     };
 
     const onMove = (event: PointerEvent) => {
+      if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.inside = true;
       show();
       wake();
+    };
+    const onPointerEnd = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || !pointer.inside) return;
+      pointer.inside = false;
+      wake();
+      hideLater();
     };
     const onLeave = () => {
       pointer.inside = false;
@@ -907,6 +919,8 @@ export default function Dock({
     root.addEventListener('focusout', onFocusOut);
     window.addEventListener('pointermove', onWindowMove);
     window.addEventListener('pointerdown', onWindowMove);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
     wake();
 
     return () => {
@@ -921,6 +935,8 @@ export default function Dock({
       root.removeEventListener('focusout', onFocusOut);
       window.removeEventListener('pointermove', onWindowMove);
       window.removeEventListener('pointerdown', onWindowMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
       wakeRef.current = null;
       actionsRef.current = null;
       const press = pressRef.current;

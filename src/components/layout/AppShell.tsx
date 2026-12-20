@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
@@ -57,6 +57,18 @@ export function AppShell({
   const queryClient = useQueryClient();
   const prefersReduced = useReducedMotion();
   const [headerQuery, setHeaderQuery] = useState('');
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompactViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useRealtimeSubscriptions(user?.id, activeDiscussionId, activeConversationId);
 
@@ -200,14 +212,14 @@ export function AppShell({
           { label: 'Connections', onClick: () => navigate('/people?tab=connected') },
         ],
       },
-      { separator: true },
+      ...(isCompactViewport ? [] : [{ separator: true }]),
       {
         icon: (
           <AIBotAvatar
             emotion="happy"
             size="xs"
             animated={false}
-            className="w-7 h-7 border-0 bg-transparent shadow-none"
+            className="w-[74%] h-[74%] rounded-lg border-0 bg-transparent shadow-none"
           />
         ),
         label: 'oneUPONzero AI',
@@ -243,7 +255,7 @@ export function AppShell({
         ],
       },
     ];
-  }, [isLight, isStaff, navigate, pathname, profileUrl, toggleTheme, unreadCount]);
+  }, [isCompactViewport, isLight, isStaff, navigate, pathname, profileUrl, toggleTheme, unreadCount]);
 
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,7 +268,7 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
       {/* Subtle Reactive Ambient FluxLines Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
         <FluxLines
@@ -498,11 +510,13 @@ export function AppShell({
         items={dockItems}
         position="bottom"
         theme={isLight ? 'light' : 'dark'}
-        baseItemSize={46}
-        magnification={64}
-        panelHeight={62}
-        gap={8}
+        baseItemSize={isCompactViewport ? 40 : 46}
+        magnification={isCompactViewport ? 44 : 64}
+        distance={isCompactViewport ? 120 : 200}
+        panelHeight={isCompactViewport ? 50 : 62}
+        gap={isCompactViewport ? 4 : 8}
         roundness={0.55}
+        showLabels={!isCompactViewport}
         badgeColor={isLight ? '#dc2626' : '#ef4444'}
         accentColor={isLight ? '#dc2626' : '#ef4444'}
         style={{ position: 'fixed', zIndex: 40 }}

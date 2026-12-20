@@ -13,7 +13,8 @@
     var(--dock-panel-shadow);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
-  touch-action: none;
+  max-width: calc(100vw - 16px);
+  touch-action: manipulation;
   transition:
     translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
@@ -54,8 +55,14 @@
 }
 
 .dock--bottom {
-  bottom: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   align-items: flex-end;
+}
+
+@media (min-width: 640px) {
+  .dock--bottom {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .dock--top {
@@ -74,7 +81,7 @@
 }
 
 .dock--bottom[data-hidden] {
-  translate: 0 calc(100% + 12px);
+  translate: 0 calc(100% + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 .dock--top[data-hidden] {
@@ -194,16 +201,16 @@
   top: calc(var(--dock-base) * (0.1465 * var(--dock-round) - 0.19));
   right: calc(var(--dock-base) * (0.1465 * var(--dock-round) - 0.19));
   box-sizing: border-box;
-  min-width: calc(var(--dock-base) * 0.38);
-  height: calc(var(--dock-base) * 0.38);
-  padding: 0 calc(var(--dock-base) * 0.1);
-  border-radius: calc(var(--dock-base) * 0.19);
+  min-width: max(15px, calc(var(--dock-base) * 0.38));
+  height: max(15px, calc(var(--dock-base) * 0.38));
+  padding: 0 max(4px, calc(var(--dock-base) * 0.1));
+  border-radius: 9999px;
   background: var(--dock-badge);
   color: #ffffff;
-  font-size: calc(var(--dock-base) * 0.22);
+  font-size: max(9.5px, calc(var(--dock-base) * 0.23));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: calc(var(--dock-base) * 0.38);
+  line-height: max(15px, calc(var(--dock-base) * 0.38));
   text-align: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   pointer-events: none;
@@ -502,6 +509,26 @@
   height: 1px;
   margin: 5px 10px;
   background: var(--dock-menu-separator);
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .dock-menu-list {
+    min-width: 192px;
+    max-width: min(280px, calc(100vw - 24px));
+    padding: 6px;
+  }
+
+  .dock-menu-row {
+    height: auto;
+    min-height: 36px;
+    padding: 7px 12px 7px 9px;
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .dock-menu-separator {
+    margin: 6px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
