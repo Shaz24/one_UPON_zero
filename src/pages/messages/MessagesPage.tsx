@@ -413,37 +413,45 @@ export function MessagesPage() {
 
         {/* Active Conversation Thread + oneUPONzero AI Companion */}
         {!activeConversationId || !activeConversation ? (
-          <Card className="p-6 sm:p-8 flex flex-col items-center text-center gap-5 bg-gradient-to-br from-[#090D16]/95 via-[#101827]/95 to-[#151E30]/95 border-[#398BFF]/35 text-[#EFF6FF]">
-            <AIBotAvatar emotion="happy" size="xl" />
-            <div className="flex flex-col gap-1.5 max-w-lg">
-              <span className="font-mono text-[10.5px] uppercase tracking-widest text-[#65C9FF]">
-                oneUPONzero AI · Your third perspective
-              </span>
-              <h3 className="font-display text-[20px] font-semibold text-white keep-white">
-                Select or start a conversation
-              </h3>
-              <p className="text-[13.5px] text-[#B9CEFF] leading-relaxed">
-                Connect with curious peers in People, then open a 1-on-1 chat. When both of you
-                give consent, oneUPONzero AI joins with live emotional states across 5 thoughtful modes.
-              </p>
+          <Card className="overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
+            />
+            <div className="p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+              <AIBotAvatar emotion="happy" size="xl" />
+              <div className="flex flex-col gap-1.5 max-w-lg">
+                <span className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--accent)]">
+                  oneUPONzero AI · Your third perspective
+                </span>
+                <h3 className="font-display text-[20px] font-semibold text-[var(--ink-primary)]">
+                  Select or start a conversation
+                </h3>
+                <p className="text-[13.5px] text-[var(--ink-muted)] leading-relaxed">
+                  Connect with curious peers in People, then open a 1-on-1 chat. When both of you
+                  give consent, oneUPONzero AI joins with live emotional states across 5 thoughtful modes.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg w-full">
+                {(['happy', 'thoughtful', 'curious', 'concerned'] as const).map((em) => (
+                  <div
+                    key={em}
+                    className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-2.5 flex flex-col items-center gap-1.5"
+                  >
+                    <AIBotAvatar emotion={em} size="sm" />
+                    <span className="font-mono text-[10px] capitalize text-[var(--accent)] font-semibold">
+                      {em}
+                    </span>
+                    <span className="text-[10.5px] text-[var(--ink-muted)] leading-tight">
+                      {BOT_EMOTION_LABELS[em]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <Link to="/people">
+                <Button size="sm">Discover people</Button>
+              </Link>
             </div>
-            <div className="grid grid-cols-4 gap-2.5 max-w-md w-full">
-              {(['happy', 'thoughtful', 'curious', 'concerned'] as const).map((em) => (
-                <div
-                  key={em}
-                  className="rounded-xl bg-[#090D16]/80 border border-[#398BFF]/25 p-2 flex flex-col items-center gap-1.5"
-                >
-                  <AIBotAvatar emotion={em} size="sm" />
-                  <span className="font-mono text-[10px] capitalize text-[#65C9FF]">{em}</span>
-                  <span className="text-[10px] text-[#9AABFF] leading-tight">
-                    {BOT_EMOTION_LABELS[em]}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <Link to="/people">
-              <Button size="sm">Discover people</Button>
-            </Link>
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
@@ -501,64 +509,70 @@ export function MessagesPage() {
 
               {/* Visible AI Participation Indicator Banner */}
               {activeStatus.active ? (
-                <div className="px-4 py-2 bg-[#090D16]/90 border-b border-[#398BFF]/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#B9CEFF]">
+                <div className="px-4 py-2 bg-[var(--accent-soft)] border-b border-[var(--accent-border)] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-primary)]">
                   <span className="inline-flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-[#65C9FF]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
                     <span>
-                      <strong className="text-white keep-white">oneUPONzero AI</strong> is active
-                      as a third perspective · Both participants consented
+                      <strong>oneUPONzero AI</strong> is active as a third perspective · Both
+                      participants consented
                     </span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setAiPanelOpen(true)}
-                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                    className="font-mono text-[11px] text-[var(--accent)] hover:underline font-medium"
                   >
                     Manage AI controls
                   </button>
                 </div>
               ) : activeStatus.partnerConsent && !activeStatus.myConsent ? (
-                <div className="px-4 py-2 bg-[#101827]/90 border-b border-amber-400/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-200">
+                <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-700 dark:text-amber-200">
                   <span className="inline-flex items-center gap-2">
                     <AIBotAvatar emotion="thoughtful" size="xs" className="w-6 h-6 rounded-lg" />
                     <span>
                       {activePartner?.full_name ?? 'Your partner'} consented to{' '}
-                      <strong>oneUPONzero AI</strong>. Open AI settings to consent or keep AI off.
+                      <strong>oneUPONzero AI</strong>. Open AI controls to consent or keep AI off.
                     </span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setAiPanelOpen(true)}
-                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                    className="font-mono text-[11px] text-[var(--accent)] hover:underline font-medium"
                   >
                     Review consent
                   </button>
                 </div>
               ) : !aiPanelOpen ? (
-                <div className="px-4 py-2 bg-[#090D16]/75 border-b border-[#398BFF]/20 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#B9CEFF]">
+                <div className="px-4 py-2 bg-[var(--bg-elevated)]/70 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-secondary)]">
                   <span className="inline-flex items-center gap-2">
                     <AIBotAvatar
-                      emotion={activeStatus.statusCode === 'paused' || activeStatus.statusCode === 'disabled' ? 'concerned' : 'thoughtful'}
+                      emotion={
+                        activeStatus.statusCode === 'paused' ||
+                        activeStatus.statusCode === 'disabled'
+                          ? 'concerned'
+                          : 'thoughtful'
+                      }
                       size="xs"
                       className="w-6 h-6 rounded-lg"
                     />
                     <span>
-                      <strong className="text-white keep-white">oneUPONzero AI</strong> · {activeStatus.label}
+                      <strong className="text-[var(--ink-primary)]">oneUPONzero AI</strong> ·{' '}
+                      {activeStatus.label}
                     </span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setAiPanelOpen(true)}
-                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                    className="font-mono text-[11px] text-[var(--accent)] hover:underline font-medium"
                   >
-                    Open AI panel
+                    Open AI controls
                   </button>
                 </div>
               ) : null}
 
               {/* Expandable AI Companion Settings & Controls Panel */}
               {aiPanelOpen && user?.id && (
-                <div className="p-3 sm:p-4 border-b border-[var(--border-hairline)] bg-[#060912]/60">
+                <div className="p-3 sm:p-4 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)]/40">
                   <AICompanionPanel
                     open={aiPanelOpen}
                     onClose={() => setAiPanelOpen(false)}
@@ -581,7 +595,7 @@ export function MessagesPage() {
                   <p className="text-[13px] text-[var(--ink-muted)]">Loading messages...</p>
                 ) : timeline.length === 0 ? (
                   <div className="my-auto text-center py-10 flex flex-col items-center gap-2">
-                    <Sparkles className="w-6 h-6 text-[#65C9FF]" />
+                    <Sparkles className="w-6 h-6 text-[var(--accent)]" />
                     <p className="text-[14px] font-medium text-[var(--ink-primary)]">
                       Start your conversation with {activePartner?.full_name ?? 'your peer'}
                     </p>

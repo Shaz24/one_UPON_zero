@@ -34,21 +34,21 @@ export function AIBotAvatar({
   return (
     <span
       className={cn(
-        'relative inline-flex items-center justify-center rounded-2xl bg-gradient-to-br from-[#090D16] via-[#101827] to-[#151E30] border border-[#398BFF]/40 shadow-[0_0_18px_rgba(57,139,255,0.25)] overflow-hidden shrink-0',
+        'relative inline-flex items-center justify-center rounded-xl bg-[var(--bg-elevated)] border border-[var(--accent-border)] shadow-sm overflow-hidden shrink-0',
         SIZE_CLASSES[size],
         className
       )}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(101,201,255,0.18),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,var(--accent-soft),transparent_72%)]"
       />
       {animated && !prefersReduced ? (
         <motion.img
           src={src}
           alt={label}
-          animate={{ y: [0, -2, 0] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ y: [0, -1.5, 0] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
           className="relative z-10 w-[108%] h-[108%] object-contain select-none"
         />
       ) : (

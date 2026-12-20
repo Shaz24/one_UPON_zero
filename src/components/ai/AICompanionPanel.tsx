@@ -23,6 +23,7 @@ import {
   getBotEmotionForStatus,
 } from '../../lib/aiCompanion';
 import { AIConversationSettings, AIMode, AIUsageLimit } from '../../types/database';
+import { Badge, Button } from '../ui/primitives';
 import { AIBotAvatar } from './AIBotAvatar';
 
 interface AICompanionTriggerButtonProps {
@@ -45,36 +46,48 @@ export function AICompanionTriggerButton({
   const status = evaluateAICompanionStatus(settings, currentUserId);
   const emotion = getBotEmotionForStatus(status.statusCode, isBusy, hasError);
 
+  const pillLabel = isBusy
+    ? 'Thinking'
+    : status.active
+    ? 'Active'
+    : status.statusCode === 'paused'
+    ? 'Paused'
+    : status.statusCode === 'disabled'
+    ? 'Off'
+    : 'Setup';
+
+  const dotColor = isBusy
+    ? 'bg-[var(--accent)] animate-pulse'
+    : status.active
+    ? 'bg-emerald-500'
+    : status.statusCode === 'awaiting_consent'
+    ? 'bg-amber-500'
+    : 'bg-[var(--ink-muted)]';
+
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      aria-label="Toggle oneUPONzero AI Companion panel"
-      className={`group relative inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl border text-[12px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65C9FF] ${
+      aria-label="Toggle oneUPONzero AI Companion menu"
+      className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-2.5 rounded-xl border text-[12.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
         open || status.active
-          ? 'bg-[#101827]/95 border-[#398BFF]/45 text-[#E8F4FF] shadow-[0_0_20px_rgba(57,139,255,0.22)] hover:border-[#65C9FF]/70'
-          : 'bg-[#090D16]/85 border-[#398BFF]/25 text-[#9AABFF] hover:text-[#E8F4FF] hover:border-[#398BFF]/50'
+          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--ink-primary)]'
+          : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
       }`}
     >
-      <span className="relative inline-flex items-center justify-center shrink-0">
-        <AIBotAvatar emotion={emotion} size="xs" className="rounded-lg" />
-        <span
-          aria-hidden="true"
-          className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#090D16] ${
-            isBusy
-              ? 'bg-[#65C9FF] animate-pulse'
-              : status.active
-              ? 'bg-[#65C9FF] shadow-[0_0_8px_#65C9FF]'
-              : status.statusCode === 'awaiting_consent'
-              ? 'bg-amber-400'
-              : 'bg-slate-500'
-          }`}
-        />
+      <AIBotAvatar
+        emotion={emotion}
+        size="xs"
+        animated={false}
+        className="w-6 h-6 rounded-lg border-[var(--border-hairline)]"
+      />
+      <span className="hidden sm:inline font-display font-semibold tracking-tight">
+        oneUPONzero AI
       </span>
-      <span className="hidden sm:inline font-display tracking-tight">oneUPONzero AI</span>
-      <span className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#398BFF]/15 text-[#65C9FF] border border-[#398BFF]/25">
-        {isBusy ? 'Thinking' : status.active ? 'Active' : status.statusCode === 'paused' ? 'Paused' : 'AI'}
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-hairline)] font-mono text-[10px] text-[var(--ink-secondary)]">
+        <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+        <span>{pillLabel}</span>
       </span>
     </button>
   );
@@ -119,16 +132,17 @@ const MODE_ICONS: Record<AIMode, typeof Sparkles> = {
   fact_explorer: SearchCheck,
 };
 
-function statusBadgeClasses(status: AICompanionStatusSummary['statusCode']): string {
+function statusBadgeVariant(
+  status: AICompanionStatusSummary['statusCode']
+): 'success' | 'primary' | 'muted' | 'default' {
   switch (status) {
     case 'active':
-      return 'bg-[#398BFF]/20 text-[#65C9FF] border-[#65C9FF]/40';
+      return 'success';
     case 'awaiting_consent':
-      return 'bg-amber-500/15 text-amber-300 border-amber-400/35';
+      return 'primary';
     case 'paused':
-      return 'bg-indigo-500/15 text-[#9AABFF] border-[#9AABFF]/35';
     case 'disabled':
-      return 'bg-slate-700/40 text-slate-300 border-slate-600/50';
+      return 'muted';
   }
 }
 
@@ -161,39 +175,32 @@ export function AICompanionPanel({
     <AnimatePresence>
       {open && (
         <motion.aside
-          initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+          initial={prefersReduced ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           aria-label="oneUPONzero AI Companion settings and controls"
-          className="rounded-2xl bg-[#090D16]/95 backdrop-blur-2xl border border-[#398BFF]/35 shadow-[0_18px_50px_rgba(9,13,22,0.75),0_0_28px_rgba(57,139,255,0.16)] text-[#F1F6FF] overflow-hidden"
+          className="rounded-2xl bg-[var(--bg-card)] backdrop-blur-xl border border-[var(--border-hairline)] shadow-[var(--shadow-card)] text-[var(--ink-primary)] overflow-hidden"
         >
-          {/* Glowing electric-blue top hairline */}
           <div
             aria-hidden="true"
-            className="h-[2px] w-full bg-gradient-to-r from-[#398BFF] via-[#65C9FF] to-[#9AABFF]"
+            className="h-[2px] w-full bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#991B1B]"
           />
 
-          <div className="p-4 sm:p-5 flex flex-col gap-4">
-            {/* Header */}
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <AIBotAvatar emotion={botEmotion} size="lg" />
-                <div>
+          <div className="p-4 flex flex-col gap-3.5">
+            {/* Compact Header (single-row with right-aligned close button) */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <AIBotAvatar emotion={botEmotion} size="md" />
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-[15px] font-semibold text-white keep-white">
+                    <h3 className="font-display text-[14.5px] font-semibold text-[var(--ink-primary)]">
                       oneUPONzero AI
                     </h3>
-                    <span
-                      className={`px-2 py-0.5 rounded-full border font-mono text-[10px] uppercase tracking-wider ${statusBadgeClasses(
-                        status.statusCode
-                      )}`}
-                    >
-                      {status.label}
-                    </span>
+                    <Badge variant={statusBadgeVariant(status.statusCode)}>{status.label}</Badge>
                   </div>
-                  <p className="text-[12px] text-[#9AABFF]">
-                    Your third perspective · Mood: {BOT_EMOTION_LABELS[botEmotion]}
+                  <p className="text-[11.5px] text-[var(--ink-muted)] truncate">
+                    Your third perspective · {BOT_EMOTION_LABELS[botEmotion]}
                   </p>
                 </div>
               </div>
@@ -202,108 +209,86 @@ export function AICompanionPanel({
                 type="button"
                 onClick={onClose}
                 aria-label="Close AI Companion panel"
-                className="w-8 h-8 rounded-lg bg-[#151E30] border border-[#398BFF]/25 text-[#9AABFF] hover:text-white hover:border-[#65C9FF]/50 flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {errorMessage && (
-              <div className="rounded-xl bg-red-500/15 border border-red-400/35 px-3.5 py-2.5 text-[12.5px] text-red-200">
+              <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-3.5 py-2 text-[12.5px] text-red-500">
                 {errorMessage}
               </div>
             )}
 
-            {/* Mandatory Dual-Consent & Individual Enable Bar */}
-            <div className="rounded-xl bg-[#101827]/95 border border-[#398BFF]/25 p-3.5 flex flex-col gap-3">
+            {/* Consent & Participation Controls */}
+            <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3 flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[12.5px] text-[#D8E7FF]">
-                  <ShieldCheck className="w-4 h-4 text-[#65C9FF] shrink-0" />
+                <p className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-secondary)]">
+                  <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0" />
                   <span>
-                    Both you and <strong>{partnerName}</strong> must consent before AI analyzes this
-                    conversation.
+                    Requires consent from both you and <strong>{partnerName}</strong>.
                   </span>
-                </div>
-                <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${
-                      status.myConsent
-                        ? 'bg-[#398BFF]/15 border-[#65C9FF]/40 text-[#65C9FF]'
-                        : 'bg-[#151E30] border-white/10 text-slate-400'
-                    }`}
-                  >
+                </p>
+                <div className="flex items-center gap-1.5 font-mono text-[10.5px]">
+                  <Badge variant={status.myConsent ? 'success' : 'muted'}>
                     <CheckCircle2 className="w-3 h-3" />
-                    You: {status.myConsent ? 'Consented' : 'No consent'}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${
-                      status.partnerConsent
-                        ? 'bg-[#398BFF]/15 border-[#65C9FF]/40 text-[#65C9FF]'
-                        : 'bg-[#151E30] border-white/10 text-slate-400'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3 h-3" />
+                    You: {status.myConsent ? 'Consented' : 'Off'}
+                  </Badge>
+                  <Badge variant={status.partnerConsent ? 'success' : 'muted'}>
                     Partner: {status.partnerConsent ? 'Consented' : 'Pending'}
-                  </span>
+                  </Badge>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant={status.myConsent ? 'secondary' : 'primary'}
                   disabled={busyAction !== null}
                   onClick={() => onUpdateSettings({ consent: !status.myConsent })}
-                  className={`px-3 py-1.5 rounded-xl text-[12px] font-semibold border transition-all ${
-                    status.myConsent
-                      ? 'bg-[#151E30] border-[#398BFF]/35 text-[#9AABFF] hover:text-white hover:border-red-400/50'
-                      : 'bg-gradient-to-r from-[#398BFF] to-[#2563EB] border-[#65C9FF]/40 text-white keep-white shadow-[0_0_16px_rgba(57,139,255,0.35)]'
-                  }`}
                 >
-                  {status.myConsent ? 'Withdraw my consent' : 'Give explicit consent'}
-                </button>
+                  {status.myConsent ? 'Withdraw consent' : 'Give explicit consent'}
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={busyAction !== null}
                   onClick={() => onUpdateSettings({ enabled: !status.myEnabled })}
-                  className={`px-3 py-1.5 rounded-xl text-[12px] font-medium border transition-colors ${
-                    status.myEnabled
-                      ? 'bg-[#151E30] border-[#65C9FF]/35 text-[#65C9FF] hover:bg-[#1B2740]'
-                      : 'bg-slate-800/70 border-slate-600/50 text-slate-300 hover:text-white'
-                  }`}
                 >
-                  {status.myEnabled ? 'AI Enabled (Disable)' : 'AI Disabled (Enable)'}
-                </button>
+                  {status.myEnabled ? 'Disable AI' : 'Enable AI'}
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="tertiary"
                   disabled={busyAction !== null || !status.myConsent}
                   onClick={() =>
                     onUpdateSettings({ pause_minutes: status.isPaused ? 0 : 30 })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-medium bg-[#151E30] border border-[#398BFF]/25 text-[#D8E7FF] hover:border-[#65C9FF]/50 disabled:opacity-45"
                 >
                   {status.isPaused ? (
                     <>
-                      <PlayCircle className="w-3.5 h-3.5 text-[#65C9FF]" />
-                      <span>Resume AI</span>
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      <span>Resume</span>
                     </>
                   ) : (
                     <>
-                      <PauseCircle className="w-3.5 h-3.5 text-[#9AABFF]" />
+                      <PauseCircle className="w-3.5 h-3.5" />
                       <span>Pause 30m</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
 
-            {/* 5 Mode Toggles */}
+            {/* 5 Companion Modes (clean 2-col readable cards, zero truncated names) */}
             <div className="flex flex-col gap-2">
-              <p className="font-mono text-[10.5px] uppercase tracking-widest text-[#65C9FF]">
-                Companion Modes
+              <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                Companion modes
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {AI_MODES.map((mode) => {
                   const meta = AI_MODE_META[mode];
                   const Icon = MODE_ICONS[mode];
@@ -314,35 +299,39 @@ export function AICompanionPanel({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => onUpdateSettings({ [meta.settingKey]: !enabled })}
-                      className={`text-left p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
+                      className={`text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
                         enabled
-                          ? 'bg-[#151E30]/90 border-[#398BFF]/40 text-[#F1F6FF] shadow-[0_0_12px_rgba(57,139,255,0.12)]'
-                          : 'bg-[#0D1320]/70 border-white/10 text-slate-400 hover:border-white/20'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--ink-primary)]'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
                       }`}
                     >
-                      <span
-                        className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                          enabled
-                            ? 'bg-[#398BFF]/20 border-[#65C9FF]/40 text-[#65C9FF]'
-                            : 'bg-white/5 border-white/10 text-slate-500'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="text-[12.5px] font-semibold truncate">{meta.label}</span>
-                          <span
-                            className={`font-mono text-[9.5px] uppercase ${
-                              enabled ? 'text-[#65C9FF]' : 'text-slate-500'
-                            }`}
-                          >
-                            {enabled ? 'ON' : 'OFF'}
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
+                            enabled
+                              ? 'bg-[var(--bg-card)] border-[var(--accent-border)] text-[var(--accent)]'
+                              : 'bg-[var(--bg-card)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[12.5px] font-semibold leading-tight text-[var(--ink-primary)]">
+                            {meta.label}
+                          </span>
+                          <span className="block text-[11px] text-[var(--ink-muted)] line-clamp-1 mt-0.5">
+                            {meta.description}
                           </span>
                         </span>
-                        <span className="block text-[11px] text-[#9AABFF]/80 line-clamp-2 mt-0.5">
-                          {meta.description}
-                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold border ${
+                          enabled
+                            ? 'bg-[var(--bg-card)] border-[var(--accent-border)] text-[var(--accent)]'
+                            : 'bg-transparent border-[var(--border-hairline)] text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        {enabled ? 'ON' : 'OFF'}
                       </span>
                     </button>
                   );
@@ -350,17 +339,17 @@ export function AICompanionPanel({
               </div>
             </div>
 
-            {/* Explicit Ask AI Controls */}
-            <div className="rounded-xl bg-[#101827]/95 border border-[#398BFF]/25 p-3.5 flex flex-col gap-2.5">
+            {/* Explicit Ask AI Bar */}
+            <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3 flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[10.5px] uppercase tracking-widest text-[#65C9FF]">
-                  Ask oneUPONzero AI explicitly
-                </p>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                  Ask oneUPONzero AI
+                </span>
                 <select
                   aria-label="Select AI mode for Ask AI"
                   value={selectedAskMode}
                   onChange={(e) => setSelectedAskMode(e.target.value as AIMode)}
-                  className="rounded-lg bg-[#151E30] border border-[#398BFF]/30 px-2.5 py-1 text-[12px] text-[#E8F4FF] focus:outline-none focus:border-[#65C9FF]"
+                  className="editorial-input w-auto px-2.5 py-1 text-[12px]"
                 >
                   {AI_MODES.map((m) => (
                     <option key={m} value={m}>
@@ -375,11 +364,11 @@ export function AICompanionPanel({
                   type="text"
                   value={promptFocus}
                   onChange={(e) => setPromptFocus(e.target.value)}
-                  placeholder="Optional focus (e.g. 'Check the claim about sleep debt' or 'Connect this to economics')"
-                  className="flex-1 rounded-xl bg-[#151E30] border border-[#398BFF]/25 px-3 py-2 text-[13px] text-white placeholder:text-[#9AABFF]/60 focus:outline-none focus:border-[#65C9FF]"
+                  placeholder="Optional focus (e.g. 'Fact-check that study' or 'Compare both views')"
+                  className="editorial-input flex-1 px-3 py-2 text-[13px]"
                 />
-                <button
-                  type="button"
+                <Button
+                  size="md"
                   disabled={!status.active || busyAction !== null}
                   onClick={async () => {
                     await onAskAI({
@@ -389,55 +378,54 @@ export function AICompanionPanel({
                     });
                     setPromptFocus('');
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#398BFF] to-[#0EA5E9] text-white keep-white text-[12.5px] font-semibold shadow-[0_0_18px_rgba(57,139,255,0.35)] hover:brightness-110 disabled:opacity-45 shrink-0"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{busyAction === 'ask_ai' ? 'Thinking...' : 'Ask AI'}</span>
-                </button>
+                </Button>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={!status.active || busyAction !== null}
                   onClick={() => onAskAI({ action: 'another_perspective', mode: 'devils_advocate' })}
-                  className="px-2.5 py-1 rounded-lg bg-[#151E30] border border-[#398BFF]/25 text-[11.5px] text-[#D8E7FF] hover:border-[#65C9FF]/50 disabled:opacity-45"
                 >
-                  Request another perspective
-                </button>
-                <button
-                  type="button"
+                  Another perspective
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={!status.active || busyAction !== null}
                   onClick={() => onAskAI({ action: 'clarify', mode: 'perspective_bridge' })}
-                  className="px-2.5 py-1 rounded-lg bg-[#151E30] border border-[#398BFF]/25 text-[11.5px] text-[#D8E7FF] hover:border-[#65C9FF]/50 disabled:opacity-45"
                 >
                   Ask for clarification
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={!status.active || busyAction !== null}
                   onClick={() => onAskAI({ action: 'fact_check', mode: 'fact_explorer' })}
-                  className="px-2.5 py-1 rounded-lg bg-[#151E30] border border-[#398BFF]/25 text-[11.5px] text-[#D8E7FF] hover:border-[#65C9FF]/50 disabled:opacity-45"
                 >
-                  Request a fact check
-                </button>
+                  Fact check
+                </Button>
               </div>
             </div>
 
-            {/* Footer: Configurable Thresholds, Usage & Retention Deletion */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[#398BFF]/20 text-[11.5px] text-[#9AABFF]">
+            {/* Footer: Thresholds, Usage & Delete History */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-hairline)] text-[11.5px] text-[var(--ink-muted)]">
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowThresholds((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-[#65C9FF] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:underline font-medium"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{showThresholds ? 'Hide thresholds' : 'Configure thresholds & retention'}</span>
+                  <span>{showThresholds ? 'Hide thresholds' : 'Thresholds & retention'}</span>
                 </button>
                 {usage && (
-                  <span className="font-mono text-[10.5px] text-[#9AABFF]/80">
-                    Today: {usage.interventions_count}/20 interventions · {usage.requests_count}/60 checks
+                  <span className="font-mono text-[10.5px]">
+                    Today: {usage.interventions_count}/20 insights
                   </span>
                 )}
               </div>
@@ -446,7 +434,7 @@ export function AICompanionPanel({
                 type="button"
                 disabled={busyAction !== null}
                 onClick={onDeleteHistory}
-                className="inline-flex items-center gap-1 text-red-300 hover:text-red-200 transition-colors"
+                className="inline-flex items-center gap-1 text-red-500 hover:underline font-medium"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete AI history</span>
@@ -454,8 +442,8 @@ export function AICompanionPanel({
             </div>
 
             {showThresholds && settings && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-[#101827]/90 border border-[#398BFF]/20">
-                <label className="flex flex-col gap-1 text-[11px] text-[#9AABFF]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+                <label className="flex flex-col gap-1 text-[11px] text-[var(--ink-muted)]">
                   <span>Revival idle (min)</span>
                   <input
                     type="number"
@@ -467,10 +455,10 @@ export function AICompanionPanel({
                         revival_inactivity_minutes: Number(e.target.value) || 4,
                       })
                     }
-                    className="rounded-lg bg-[#151E30] border border-[#398BFF]/25 px-2.5 py-1 text-[12px] text-white"
+                    className="editorial-input px-2.5 py-1 text-[12px]"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-[#9AABFF]">
+                <label className="flex flex-col gap-1 text-[11px] text-[var(--ink-muted)]">
                   <span>Min msgs for revival</span>
                   <input
                     type="number"
@@ -482,10 +470,10 @@ export function AICompanionPanel({
                         revival_min_messages: Number(e.target.value) || 6,
                       })
                     }
-                    className="rounded-lg bg-[#151E30] border border-[#398BFF]/25 px-2.5 py-1 text-[12px] text-white"
+                    className="editorial-input px-2.5 py-1 text-[12px]"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-[#9AABFF]">
+                <label className="flex flex-col gap-1 text-[11px] text-[var(--ink-muted)]">
                   <span>Cooldown (sec)</span>
                   <input
                     type="number"
@@ -497,10 +485,10 @@ export function AICompanionPanel({
                         cooldown_seconds: Number(e.target.value) || 180,
                       })
                     }
-                    className="rounded-lg bg-[#151E30] border border-[#398BFF]/25 px-2.5 py-1 text-[12px] text-white"
+                    className="editorial-input px-2.5 py-1 text-[12px]"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-[#9AABFF]">
+                <label className="flex flex-col gap-1 text-[11px] text-[var(--ink-muted)]">
                   <span>Retention (days)</span>
                   <input
                     type="number"
@@ -512,7 +500,7 @@ export function AICompanionPanel({
                         retention_days: Number(e.target.value) || 30,
                       })
                     }
-                    className="rounded-lg bg-[#151E30] border border-[#398BFF]/25 px-2.5 py-1 text-[12px] text-white"
+                    className="editorial-input px-2.5 py-1 text-[12px]"
                   />
                 </label>
               </div>
