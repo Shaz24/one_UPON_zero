@@ -63,7 +63,7 @@ export function AIInterventionCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       aria-label={`oneUPONzero AI ${modeMeta.label} insight`}
-      className="relative rounded-2xl bg-[var(--bg-card)] backdrop-blur-md border border-[var(--accent-border)] shadow-[var(--shadow-card)] text-[var(--ink-primary)] overflow-hidden"
+      className="relative rounded-2xl bg-[var(--bg-card)] border border-[var(--accent-border)] shadow-[var(--shadow-card)] text-[var(--ink-primary)] overflow-hidden"
     >
       <div
         aria-hidden="true"

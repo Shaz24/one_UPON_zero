@@ -68,9 +68,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl bg-[var(--bg-card)] backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)]',
+        'rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)]',
         interactive &&
-          'transition-all duration-200 hover:border-[var(--border-strong)] hover:-translate-y-0.5',
+          'transition-[transform,border-color] duration-200 hover:border-[var(--border-strong)] hover:-translate-y-0.5',
         className
       )}
     >
@@ -99,7 +99,7 @@ export function PageHero({
   return (
     <section
       className={cn(
-        'relative overflow-hidden rounded-2xl bg-[var(--bg-card)] backdrop-blur-md border border-[var(--border-hairline)] shadow-[var(--shadow-card)]',
+        'relative overflow-hidden rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)]',
         className
       )}
     >

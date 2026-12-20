@@ -631,7 +631,7 @@ export default function Dock({
 
   useEffect(() => {
     wakeRef.current?.();
-  });
+  }, [autoHide, base, peak, thickness, gap, distance, items.length]);
 
   useIsomorphicLayoutEffect(() => {
     if (autoHide) rootRef.current?.setAttribute('data-hidden', '');

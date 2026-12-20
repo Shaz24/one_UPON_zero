@@ -283,7 +283,7 @@ export default function CardNav({
     '--cn-logo': '24px',
     '--cn-card': `${cardHeight}px`,
   };
-  if (surface === 'glass') vars['--cn-blur'] = 'blur(20px) saturate(1.6)';
+  if (surface === 'glass') vars['--cn-blur'] = 'blur(12px) saturate(1.25)';
   if (surface === 'solid') {
     vars['--cn-panel'] = palette['--cn-solid'];
     vars['--cn-blur'] = 'none';
@@ -313,14 +313,13 @@ export default function CardNav({
       p: settingsRef.current.open ? 1 : 0,
       v: 0,
       height: content.offsetHeight,
-      bar: 60,
+      bar: parseFloat(getComputedStyle(panel).getPropertyValue('--cn-bar')) || 60,
     };
     let raf = 0;
     let last = 0;
 
     const render = () => {
       const s = settingsRef.current;
-      state.bar = parseFloat(getComputedStyle(panel).getPropertyValue('--cn-bar')) || 60;
       panel.style.height = `${state.bar + Math.max(0, state.p) * state.height}px`;
       const cards = cardRefs.current.filter((c): c is HTMLDivElement => Boolean(c));
       const count = cards.length;
@@ -384,6 +383,7 @@ export default function CardNav({
     engineRef.current = {
       wake,
       refresh: () => {
+        state.bar = parseFloat(getComputedStyle(panel).getPropertyValue('--cn-bar')) || 60;
         state.height = content.offsetHeight;
         render();
       },
@@ -411,7 +411,7 @@ export default function CardNav({
 
   useEffect(() => {
     engineRef.current?.refresh();
-  });
+  }, [open, cardEffect, stagger, bounce, speed]);
 
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;

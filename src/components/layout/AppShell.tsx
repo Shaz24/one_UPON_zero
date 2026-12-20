@@ -348,8 +348,11 @@ export function AppShell({
           scale={2.2}
           opacity={isLight ? 0.14 : 0.22}
           flowDirection="down"
-          mouseInteraction={!isCompactViewport}
-          dpr={isCompactViewport ? 0.75 : 1.25}
+          paused
+          intro={false}
+          clickSwirl={false}
+          mouseInteraction={false}
+          dpr={isCompactViewport ? 0.65 : 0.9}
         />
       </div>
 

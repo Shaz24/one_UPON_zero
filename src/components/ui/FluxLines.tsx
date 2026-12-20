@@ -405,7 +405,11 @@ export function FluxLines({
       if (Math.abs(target - magnet.active) < 0.001) magnet.active = target;
 
       render();
-      const busy = motionFactor > 0 || magnet.active !== target || reveal < 1 || swirl.age < 6;
+      const busy =
+        motionFactor > 0 ||
+        magnet.active !== target ||
+        reveal < 1 ||
+        (s.clickSwirl && swirl.age < 6);
       if (busy) raf = requestAnimationFrame(frame);
       else last = 0;
     };

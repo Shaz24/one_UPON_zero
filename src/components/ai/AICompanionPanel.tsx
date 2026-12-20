@@ -211,7 +211,7 @@ export function AICompanionPanel({
           exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.99 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           aria-label="oneUPONzero AI Companion settings and controls"
-          className="relative rounded-[24px] bg-[var(--bg-card)] backdrop-blur-2xl border border-[var(--accent-border)] shadow-[0_18px_46px_-18px_rgba(220,38,38,0.18),0_4px_16px_rgba(18,10,13,0.06)] dark:shadow-[0_0_0_1px_rgba(239,68,68,0.22),0_24px_56px_-16px_rgba(239,68,68,0.24),inset_0_1px_0_rgba(255,255,255,0.06)] text-[var(--ink-primary)] overflow-hidden"
+          className="relative rounded-[24px] bg-[var(--bg-card)] border border-[var(--accent-border)] shadow-[0_18px_46px_-18px_rgba(220,38,38,0.18),0_4px_16px_rgba(18,10,13,0.06)] dark:shadow-[0_0_0_1px_rgba(239,68,68,0.22),0_24px_56px_-16px_rgba(239,68,68,0.24),inset_0_1px_0_rgba(255,255,255,0.06)] text-[var(--ink-primary)] overflow-hidden"
         >
           {/* Ambient crimson corner luminescence */}
           <div
