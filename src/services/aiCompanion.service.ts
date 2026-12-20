@@ -19,6 +19,24 @@ export async function getAISettings(conversationId: string): Promise<AIConversat
   return (data as AIConversationSettings | null) ?? null;
 }
 
+export async function listAISettingsByConversations(
+  conversationIds: string[]
+): Promise<Record<string, AIConversationSettings>> {
+  if (conversationIds.length === 0) return {};
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from('ai_conversation_settings')
+    .select('*')
+    .in('conversation_id', conversationIds);
+
+  if (error || !data) return {};
+  const map: Record<string, AIConversationSettings> = {};
+  for (const row of data as AIConversationSettings[]) {
+    map[row.conversation_id] = row;
+  }
+  return map;
+}
+
 export async function listAIInterventions(conversationId: string): Promise<AIIntervention[]> {
   const supabase = getSupabaseClient();
   const [interventionsRes, feedbackRes] = await Promise.all([

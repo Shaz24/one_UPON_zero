@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './contexts/AuthContext';
 import { NotificationPopupProvider } from './contexts/NotificationPopupContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './routes/RouteGuards';
 
 const LandingPage = React.lazy(() =>
@@ -124,7 +125,8 @@ function RouteFallback() {
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
         <BrowserRouter>
@@ -329,6 +331,7 @@ export function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

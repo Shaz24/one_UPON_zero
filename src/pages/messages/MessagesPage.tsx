@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowDown,
   ArrowLeft,
   MessageCircle,
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { getSupabaseClient, isSupabaseConfigured } from '../../integrations/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -26,6 +28,7 @@ import {
   getAISettings,
   getConversationUsageToday,
   listAIInterventions,
+  listAISettingsByConversations,
   reportAIIntervention,
   requestAIIntervention,
   submitAIFeedback,
@@ -68,7 +71,13 @@ export function MessagesPage() {
   const [sendError, setSendError] = useState<string | null>(null);
   const [aiBusyAction, setAiBusyAction] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [partnerTyping, setPartnerTyping] = useState(false);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const timelineEndRef = useRef<HTMLDivElement | null>(null);
+  const timelineScrollRef = useRef<HTMLDivElement | null>(null);
+  const typingChannelRef = useRef<ReturnType<ReturnType<typeof getSupabaseClient>['channel']> | null>(null);
+  const lastTypingEmitRef = useRef(0);
+  const typingHideTimerRef = useRef<number | null>(null);
   const revivalCheckedForMsgRef = useRef<string | null>(null);
 
   const { data: conversations = [], isLoading: convsLoading } = useQuery({
@@ -109,6 +118,14 @@ export function MessagesPage() {
     enabled: Boolean(activeConversationId),
   });
 
+  const conversationIds = useMemo(() => conversations.map((c) => c.id), [conversations]);
+
+  const { data: aiSettingsMap = {} } = useQuery({
+    queryKey: ['ai-settings-map', conversationIds.join(',')],
+    queryFn: () => listAISettingsByConversations(conversationIds),
+    enabled: Boolean(conversationIds.length > 0),
+  });
+
   const { data: aiUsage } = useQuery({
     queryKey: ['ai-usage', activeConversationId],
     queryFn: () => getConversationUsageToday(activeConversationId!),
@@ -132,8 +149,60 @@ export function MessagesPage() {
   }, [messages, aiInterventions]);
 
   useEffect(() => {
-    timelineEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [timeline.length]);
+    if (!showJumpToLatest) {
+      timelineEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [timeline.length, showJumpToLatest]);
+
+  // Realtime typing indicator via Supabase broadcast channel
+  useEffect(() => {
+    setPartnerTyping(false);
+    if (!activeConversationId || !user?.id || !isSupabaseConfigured) {
+      typingChannelRef.current = null;
+      return undefined;
+    }
+
+    const supabase = getSupabaseClient();
+    const channel = supabase
+      .channel(`typing:${activeConversationId}`)
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (!payload || payload.userId === user.id) return;
+        setPartnerTyping(true);
+        if (typingHideTimerRef.current) window.clearTimeout(typingHideTimerRef.current);
+        typingHideTimerRef.current = window.setTimeout(() => {
+          setPartnerTyping(false);
+        }, 2800);
+      })
+      .subscribe();
+
+    typingChannelRef.current = channel;
+
+    return () => {
+      if (typingHideTimerRef.current) window.clearTimeout(typingHideTimerRef.current);
+      typingChannelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [activeConversationId, user?.id]);
+
+  const emitTyping = () => {
+    const channel = typingChannelRef.current;
+    if (!channel || !user?.id) return;
+    const now = Date.now();
+    if (now - lastTypingEmitRef.current < 1400) return;
+    lastTypingEmitRef.current = now;
+    void channel.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { userId: user.id },
+    });
+  };
+
+  const handleTimelineScroll = () => {
+    const el = timelineScrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowJumpToLatest(distanceFromBottom > 120);
+  };
 
   // Passive idle watcher for Conversation Revival (backend enforces all thresholds)
   useEffect(() => {
@@ -344,7 +413,17 @@ export function MessagesPage() {
           </div>
 
           {convsLoading ? (
-            <p className="text-[13px] text-[var(--ink-muted)] px-1 py-2">Loading chats...</p>
+            <div className="flex flex-col gap-2 py-1" aria-label="Loading conversations">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 animate-pulse">
+                  <div className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] shrink-0" />
+                  <div className="flex-1 flex flex-col gap-1.5">
+                    <div className="h-3 w-2/3 rounded bg-[var(--bg-subtle)]" />
+                    <div className="h-2.5 w-4/5 rounded bg-[var(--bg-subtle)]" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : conversations.length === 0 ? (
             <p className="text-[12.5px] text-[var(--ink-muted)] px-1 py-2">
               No active conversations yet. Start one with a connection below.
@@ -354,6 +433,12 @@ export function MessagesPage() {
               {conversations.map((conv) => {
                 const partner = getPartner(conv);
                 const selected = conv.id === activeConversationId;
+                const convAIStatus = evaluateAICompanionStatus(aiSettingsMap[conv.id], user?.id);
+                const aiDotClass = convAIStatus.active
+                  ? 'bg-emerald-500'
+                  : convAIStatus.statusCode === 'awaiting_consent'
+                  ? 'bg-amber-500'
+                  : '';
                 return (
                   <button
                     key={conv.id}
@@ -372,8 +457,15 @@ export function MessagesPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
-                          {partner?.full_name ?? 'Curious Peer'}
+                        <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate inline-flex items-center gap-1.5">
+                          <span className="truncate">{partner?.full_name ?? 'Curious Peer'}</span>
+                          {aiDotClass && (
+                            <span
+                              title={`oneUPONzero AI: ${convAIStatus.label}`}
+                              aria-label={`AI status: ${convAIStatus.label}`}
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${aiDotClass}`}
+                            />
+                          )}
                         </p>
                         {conv.last_message_at && (
                           <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
@@ -596,10 +688,28 @@ export function MessagesPage() {
               )}
 
               {/* Chat + AI Intervention Timeline */}
-              <div className="p-3.5 sm:p-5 flex flex-col gap-3.5 min-h-[280px] sm:min-h-[360px] max-h-[55dvh] sm:max-h-[60vh] overflow-y-auto overscroll-contain">
-                {msgsLoading ? (
-                  <p className="text-[13px] text-[var(--ink-muted)]">Loading messages...</p>
-                ) : timeline.length === 0 ? (
+              <div className="relative">
+                <div
+                  ref={timelineScrollRef}
+                  onScroll={handleTimelineScroll}
+                  className="p-3.5 sm:p-5 flex flex-col gap-3.5 min-h-[280px] sm:min-h-[360px] max-h-[55dvh] sm:max-h-[60vh] overflow-y-auto overscroll-contain"
+                >
+                  {msgsLoading ? (
+                    <div className="flex flex-col gap-3 py-2" aria-label="Loading messages">
+                      {[false, true, false].map((mine, i) => (
+                        <div
+                          key={i}
+                          className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`h-12 rounded-2xl bg-[var(--bg-elevated)] animate-pulse ${
+                              mine ? 'w-2/5' : 'w-3/5'
+                            }`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : timeline.length === 0 ? (
                   <div className="my-auto text-center py-10 flex flex-col items-center gap-2">
                     <Sparkles className="w-6 h-6 text-[var(--accent)]" />
                     <p className="text-[14px] font-medium text-[var(--ink-primary)]">
@@ -704,7 +814,33 @@ export function MessagesPage() {
                     );
                   })
                 )}
+                {partnerTyping && (
+                  <div className="flex items-center gap-2 text-[12px] text-[var(--ink-muted)] px-1">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:120ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:240ms]" />
+                    </span>
+                    <span>{activePartner?.full_name ?? 'Partner'} is typing...</span>
+                  </div>
+                )}
                 <div ref={timelineEndRef} />
+                </div>
+
+                {showJumpToLatest && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowJumpToLatest(false);
+                      timelineEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                    }}
+                    aria-label="Jump to latest messages"
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-card)] border border-[var(--accent-border)] text-[var(--ink-primary)] text-[11.5px] font-medium shadow-md hover:border-[var(--accent)] transition-colors"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Latest</span>
+                  </button>
+                )}
               </div>
 
               {/* Message Composer */}
@@ -723,7 +859,10 @@ export function MessagesPage() {
                   <MentionTextarea
                     rows={2}
                     value={draft}
-                    onValueChange={setDraft}
+                    onValueChange={(next) => {
+                      setDraft(next);
+                      if (next.trim()) emitTyping();
+                    }}
                     priorityUsers={[activePartner]}
                     menuPlacement="top"
                     onKeyDown={(e) => {

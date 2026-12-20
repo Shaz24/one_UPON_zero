@@ -383,7 +383,12 @@ export function FluxLines({
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
       last = now;
-      const motionFactor = s.paused || reduce ? 0 : 1;
+      const nav = navigator as Navigator & {
+        connection?: { saveData?: boolean };
+        hardwareConcurrency?: number;
+      };
+      const saveData = Boolean(nav.connection?.saveData);
+      const motionFactor = s.paused || reduce || saveData ? 0 : 1;
       time += dt * motionFactor;
       swirl.age += dt;
       if (s.intro && !reduce && reveal < 1) reveal = Math.min(1, reveal + dt / INTRO_SECONDS);
@@ -416,7 +421,14 @@ export function FluxLines({
       const isCoarseTouch =
         typeof window !== 'undefined' &&
         (window.matchMedia?.('(pointer: coarse)').matches || width < 640);
-      const cap = isCoarseTouch ? 0.85 : 2;
+      const nav = navigator as Navigator & {
+        connection?: { saveData?: boolean };
+        hardwareConcurrency?: number;
+      };
+      const isLowPower =
+        Boolean(nav.connection?.saveData) ||
+        (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4);
+      const cap = isLowPower ? 0.6 : isCoarseTouch ? 0.85 : 2;
       const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, cap);
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
