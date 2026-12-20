@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -12,22 +12,7 @@ import {
   UserGroupIcon,
   UserSearch01Icon,
 } from '@hugeicons/core-free-icons';
-import {
-  Bell,
-  Compass,
-  Menu,
-  MessageCircle,
-  MessageSquarePlus,
-  MessageSquareText,
-  Search,
-  Settings,
-  ShieldAlert,
-  Sparkles,
-  User,
-  UserSearch,
-  Users,
-  X,
-} from 'lucide-react';
+import { Bell, MessageSquarePlus, Search } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -71,7 +56,6 @@ export function AppShell({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const prefersReduced = useReducedMotion();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState('');
 
   useRealtimeSubscriptions(user?.id, activeDiscussionId, activeConversationId);
@@ -163,20 +147,6 @@ export function AppShell({
   const isStaff = profile?.role === 'admin' || profile?.role === 'moderator';
   const profileUrl = profile?.username ? `/profile/${profile.username}` : '/settings';
 
-  const exploreNav = [
-    { to: '/discover', label: 'Discover', icon: Compass },
-    { to: '/communities', label: 'Communities', icon: Users },
-    { to: '/discussions', label: 'Discussions', icon: MessageSquareText },
-    { to: '/messages', label: 'Messages', icon: MessageCircle },
-    { to: '/people', label: 'People', icon: UserSearch },
-  ];
-
-  const personalNav = [
-    { to: '/notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
-    { to: profileUrl, label: 'Profile', icon: User },
-    { to: '/settings', label: 'Settings', icon: Settings },
-  ];
-
   const dockItems = useMemo<DockItemData[]>(() => {
     const glyph = (icon: typeof Compass01Icon) => (
       <HugeiconsIcon icon={icon} size="1em" strokeWidth={1.85} />
@@ -263,6 +233,7 @@ export function AppShell({
         menu: [
           { label: 'Settings', onClick: () => navigate('/settings') },
           { label: 'My Profile', onClick: () => navigate(profileUrl) },
+          ...(isStaff ? [{ label: 'Moderation', onClick: () => navigate('/admin') }] : []),
           { separator: true },
           {
             label: 'Dark Mode',
@@ -272,7 +243,7 @@ export function AppShell({
         ],
       },
     ];
-  }, [isLight, navigate, pathname, profileUrl, toggleTheme, unreadCount]);
+  }, [isLight, isStaff, navigate, pathname, profileUrl, toggleTheme, unreadCount]);
 
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -283,137 +254,6 @@ export function AppShell({
       navigate('/search');
     }
   };
-
-  const renderNavItem = (item: {
-    to: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-  }) => {
-    const IconComp = item.icon;
-    return (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        onClick={() => setDrawerOpen(false)}
-        className={({ isActive }) =>
-          `group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-            isActive
-              ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] font-semibold shadow-sm'
-              : 'border border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)]'
-          }`
-        }
-      >
-        {({ isActive }) => (
-          <>
-            <span className="flex items-center gap-3 min-w-0">
-              <IconComp
-                className={`w-4 h-4 shrink-0 transition-colors ${
-                  isActive
-                    ? 'text-[var(--accent)]'
-                    : 'text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]'
-                }`}
-              />
-              <span className="truncate">{item.label}</span>
-            </span>
-            {typeof item.badge === 'number' && item.badge > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#DC2626] to-[#E11D48] dark:from-[#EF4444] dark:to-[#E11D48] text-white keep-white font-mono text-[10.5px] font-semibold tabular-nums">
-                {item.badge}
-              </span>
-            )}
-          </>
-        )}
-      </NavLink>
-    );
-  };
-
-  const railContent = (
-    <div className="flex flex-col justify-between gap-6 h-full">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <p className="px-3 font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-            Explore
-          </p>
-          <nav aria-label="Explore navigation" className="flex flex-col gap-1">
-            {exploreNav.map(renderNavItem)}
-          </nav>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <p className="px-3 font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-            Workspace
-          </p>
-          <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
-            {personalNav.map(renderNavItem)}
-            {isStaff && (
-              <NavLink
-                to="/admin"
-                onClick={() => setDrawerOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all duration-150 mt-1 border ${
-                    isActive
-                      ? 'bg-red-500/12 text-red-500 border-red-500/25'
-                      : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)]'
-                  }`
-                }
-              >
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>Moderation</span>
-              </NavLink>
-            )}
-          </nav>
-        </div>
-
-        {profile?.interests && profile.interests.length > 0 && (
-          <Card className="p-3.5 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
-                <Sparkles className="w-3 h-3" />
-                <span>Your topics</span>
-              </span>
-              <Link
-                to="/settings"
-                onClick={() => setDrawerOpen(false)}
-                className="font-mono text-[10px] text-[var(--ink-muted)] hover:text-[var(--accent)]"
-              >
-                Edit
-              </Link>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {profile.interests.slice(0, 5).map((interest) => (
-                <Link
-                  key={interest.id}
-                  to={`/search?q=${encodeURIComponent(interest.name)}`}
-                  onClick={() => setDrawerOpen(false)}
-                  className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--accent)] transition-colors"
-                >
-                  {interest.name}
-                </Link>
-              ))}
-            </div>
-          </Card>
-        )}
-      </div>
-
-      {profile && (
-        <Link
-          to={profileUrl}
-          onClick={() => setDrawerOpen(false)}
-          className="p-2.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] flex items-center gap-2.5 transition-colors shadow-sm"
-        >
-          <UserAvatar src={profile.avatar_url} name={profile.full_name} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
-              {profile.full_name}
-            </p>
-            <p className="font-mono text-[10.5px] text-[var(--ink-muted)] truncate">
-              @{profile.username}
-            </p>
-          </div>
-        </Link>
-      )}
-    </div>
-  );
 
   return (
     <div className="min-h-screen flex flex-col pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
@@ -438,14 +278,6 @@ export function AppShell({
       <header className="sticky top-0 z-30 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-2xl">
         <div className="max-w-[1400px] mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              aria-label="Open navigation menu"
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
             <Link
               to="/discover"
               className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl"
@@ -522,43 +354,8 @@ export function AppShell({
         </div>
       </header>
 
-      {/* Tablet & Mobile Slide-Over Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--bg-canvas)] border-r border-[var(--border-hairline)] p-5 h-full overflow-y-auto flex flex-col gap-5">
-            <div className="flex items-center justify-between">
-              <Link
-                to="/discover"
-                onClick={() => setDrawerOpen(false)}
-                className="flex items-center gap-2"
-              >
-                <BrandLogo size="sm" />
-                <span className="font-display font-semibold text-[16px]">oneUPONzero</span>
-              </Link>
-              <button
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={() => setDrawerOpen(false)}
-                className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--ink-muted)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {railContent}
-          </aside>
-        </div>
-      )}
-
-      {/* 3-Column Prismatic Observatory Workspace */}
-      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[228px_minmax(0,1fr)_300px] gap-6 px-4 lg:px-6">
-        <aside className="hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] py-6 flex-col overflow-y-auto">
-          {railContent}
-        </aside>
-
+      {/* 2-Column Prismatic Observatory Workspace */}
+      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_300px] gap-6 px-4 lg:px-6">
         <main className="py-6 flex flex-col gap-6 min-w-0">
           {prefersReduced ? (
             children
