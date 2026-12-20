@@ -143,6 +143,53 @@ export interface AICompanionStatusSummary {
   isPaused: boolean;
 }
 
+export type AIBotEmotion = 'happy' | 'thoughtful' | 'curious' | 'concerned';
+
+export const BOT_EMOTION_IMAGES: Record<AIBotEmotion, string> = {
+  happy: '/images/ai-bot/happy.png',
+  thoughtful: '/images/ai-bot/thoughtful.png',
+  curious: '/images/ai-bot/curious.png',
+  concerned: '/images/ai-bot/concerned.png',
+};
+
+export const BOT_EMOTION_LABELS: Record<AIBotEmotion, string> = {
+  happy: 'Happy & Ready',
+  thoughtful: 'Listening & Reflective',
+  curious: 'Curious & Exploring',
+  concerned: 'Paused / Needs Attention',
+};
+
+export function getBotEmotionForStatus(
+  statusCode: AICompanionStatusSummary['statusCode'],
+  isBusy = false,
+  hasError = false
+): AIBotEmotion {
+  if (hasError) return 'concerned';
+  if (isBusy) return 'curious';
+  switch (statusCode) {
+    case 'active':
+      return 'happy';
+    case 'awaiting_consent':
+      return 'thoughtful';
+    case 'paused':
+    case 'disabled':
+      return 'concerned';
+  }
+}
+
+export function getBotEmotionForMode(mode: AIMode): AIBotEmotion {
+  switch (mode) {
+    case 'conversation_revival':
+    case 'knowledge_connector':
+      return 'happy';
+    case 'perspective_bridge':
+      return 'thoughtful';
+    case 'devils_advocate':
+    case 'fact_explorer':
+      return 'curious';
+  }
+}
+
 export function evaluateAICompanionStatus(
   settings: AIConversationSettings | null | undefined,
   currentUserId: string | undefined,

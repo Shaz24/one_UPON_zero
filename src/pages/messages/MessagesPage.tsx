@@ -7,17 +7,17 @@ import {
   Send,
   Sparkles,
   Trash2,
-  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
 import { AppShell } from '../../components/layout/AppShell';
+import { AIBotAvatar } from '../../components/ai/AIBotAvatar';
 import {
   AICompanionPanel,
   AICompanionTriggerButton,
 } from '../../components/ai/AICompanionPanel';
 import { AIInterventionCard } from '../../components/ai/AIInterventionCard';
-import { evaluateAICompanionStatus } from '../../lib/aiCompanion';
+import { BOT_EMOTION_LABELS, evaluateAICompanionStatus } from '../../lib/aiCompanion';
 import { formatRelativeTime } from '../../lib/utils';
 import {
   checkConversationRevival,
@@ -45,7 +45,6 @@ import {
   Badge,
   Button,
   Card,
-  EmptyState,
   PageHero,
   UserAvatar,
 } from '../../components/ui/primitives';
@@ -233,16 +232,26 @@ export function MessagesPage() {
 
   const activePartner = activeConversation ? getPartner(activeConversation) : undefined;
 
-  const existingPartnerIds = new Set(
-    conversations.map((c) =>
-      c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id
-    )
+  const existingPartnerIds = useMemo(
+    () =>
+      new Set(
+        conversations.map((c) =>
+          c.participant_one_id === user?.id ? c.participant_two_id : c.participant_one_id
+        )
+      ),
+    [conversations, user?.id]
   );
 
-  const connectedWithoutChat = connections
-    .filter((c) => c.status === 'accepted')
-    .map((c) => (c.requester_id === user?.id ? c.addressee : c.requester))
-    .filter((p): p is NonNullable<typeof p> => Boolean(p && !existingPartnerIds.has(p.id)));
+  const connectedWithoutChat = useMemo(() => {
+    const byId = new Map<string, NonNullable<Conversation['participant_one']>>();
+    for (const c of connections) {
+      if (c.status !== 'accepted') continue;
+      const other = c.requester_id === user?.id ? c.addressee : c.requester;
+      if (!other || existingPartnerIds.has(other.id) || byId.has(other.id)) continue;
+      byId.set(other.id, other);
+    }
+    return Array.from(byId.values());
+  }, [connections, existingPartnerIds, user?.id]);
 
   const handleUpdateAISettings = async (updates: Parameters<typeof updateAIConversationSettings>[3]) => {
     if (!activeConversationId || !user?.id) return;
@@ -404,16 +413,38 @@ export function MessagesPage() {
 
         {/* Active Conversation Thread + oneUPONzero AI Companion */}
         {!activeConversationId || !activeConversation ? (
-          <EmptyState
-            icon={<UserPlus className="w-5 h-5" />}
-            title="Select or start a conversation"
-            description="Connect with curious peers in People, then open a private conversation where you can optionally invite oneUPONzero AI as a third perspective."
-            action={
-              <Link to="/people">
-                <Button size="sm">Discover people</Button>
-              </Link>
-            }
-          />
+          <Card className="p-6 sm:p-8 flex flex-col items-center text-center gap-5 bg-gradient-to-br from-[#090D16]/95 via-[#101827]/95 to-[#151E30]/95 border-[#398BFF]/35 text-[#EFF6FF]">
+            <AIBotAvatar emotion="happy" size="xl" />
+            <div className="flex flex-col gap-1.5 max-w-lg">
+              <span className="font-mono text-[10.5px] uppercase tracking-widest text-[#65C9FF]">
+                oneUPONzero AI · Your third perspective
+              </span>
+              <h3 className="font-display text-[20px] font-semibold text-white keep-white">
+                Select or start a conversation
+              </h3>
+              <p className="text-[13.5px] text-[#B9CEFF] leading-relaxed">
+                Connect with curious peers in People, then open a 1-on-1 chat. When both of you
+                give consent, oneUPONzero AI joins with live emotional states across 5 thoughtful modes.
+              </p>
+            </div>
+            <div className="grid grid-cols-4 gap-2.5 max-w-md w-full">
+              {(['happy', 'thoughtful', 'curious', 'concerned'] as const).map((em) => (
+                <div
+                  key={em}
+                  className="rounded-xl bg-[#090D16]/80 border border-[#398BFF]/25 p-2 flex flex-col items-center gap-1.5"
+                >
+                  <AIBotAvatar emotion={em} size="sm" />
+                  <span className="font-mono text-[10px] capitalize text-[#65C9FF]">{em}</span>
+                  <span className="text-[10px] text-[#9AABFF] leading-tight">
+                    {BOT_EMOTION_LABELS[em]}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <Link to="/people">
+              <Button size="sm">Discover people</Button>
+            </Link>
+          </Card>
         ) : (
           <div className="flex flex-col gap-3">
             <Card className="overflow-hidden flex flex-col">
@@ -452,6 +483,8 @@ export function MessagesPage() {
                     settings={aiSettings}
                     currentUserId={user?.id}
                     open={aiPanelOpen}
+                    isBusy={aiBusyAction !== null && aiBusyAction !== 'settings'}
+                    hasError={Boolean(aiError)}
                     onToggle={() => setAiPanelOpen((prev) => !prev)}
                   />
                   <button
@@ -486,9 +519,12 @@ export function MessagesPage() {
                 </div>
               ) : activeStatus.partnerConsent && !activeStatus.myConsent ? (
                 <div className="px-4 py-2 bg-[#101827]/90 border-b border-amber-400/25 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-200">
-                  <span>
-                    {activePartner?.full_name ?? 'Your partner'} consented to{' '}
-                    <strong>oneUPONzero AI</strong>. Open AI settings to consent or keep AI off.
+                  <span className="inline-flex items-center gap-2">
+                    <AIBotAvatar emotion="thoughtful" size="xs" className="w-6 h-6 rounded-lg" />
+                    <span>
+                      {activePartner?.full_name ?? 'Your partner'} consented to{' '}
+                      <strong>oneUPONzero AI</strong>. Open AI settings to consent or keep AI off.
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -496,6 +532,26 @@ export function MessagesPage() {
                     className="font-mono text-[11px] text-[#65C9FF] hover:underline"
                   >
                     Review consent
+                  </button>
+                </div>
+              ) : !aiPanelOpen ? (
+                <div className="px-4 py-2 bg-[#090D16]/75 border-b border-[#398BFF]/20 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#B9CEFF]">
+                  <span className="inline-flex items-center gap-2">
+                    <AIBotAvatar
+                      emotion={activeStatus.statusCode === 'paused' || activeStatus.statusCode === 'disabled' ? 'concerned' : 'thoughtful'}
+                      size="xs"
+                      className="w-6 h-6 rounded-lg"
+                    />
+                    <span>
+                      <strong className="text-white keep-white">oneUPONzero AI</strong> · {activeStatus.label}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiPanelOpen(true)}
+                    className="font-mono text-[11px] text-[#65C9FF] hover:underline"
+                  >
+                    Open AI panel
                   </button>
                 </div>
               ) : null}

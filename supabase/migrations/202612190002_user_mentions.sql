@@ -1,7 +1,6 @@
 -- ============================================================================
 -- User Mentions (@username) Notifications for Discussions, Comments, & Chats
 -- ============================================================================
-
 create or replace function public.notify_on_mentions()
 returns trigger
 language plpgsql

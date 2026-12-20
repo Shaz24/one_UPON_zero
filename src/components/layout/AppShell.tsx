@@ -36,6 +36,7 @@ import { Badge, Button, Card, UserAvatar } from '../ui/primitives';
 import { BrandLogo } from '../ui/BrandLogo';
 import FluxLines from '../ui/FluxLines';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { AIBotDockWidget } from '../ai/AIBotDockWidget';
 
 interface AppShellProps {
   rightSidebarExtras?: React.ReactNode;
@@ -632,6 +633,8 @@ export function AppShell({
           );
         })}
       </nav>
+
+      <AIBotDockWidget />
     </div>
   );
 }

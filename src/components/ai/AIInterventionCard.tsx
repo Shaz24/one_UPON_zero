@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  Bot,
   Check,
   ExternalLink,
   Flag,
@@ -14,9 +13,14 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
-import { AI_MODE_META, CLAIM_CLASSIFICATION_LABELS } from '../../lib/aiCompanion';
+import {
+  AI_MODE_META,
+  CLAIM_CLASSIFICATION_LABELS,
+  getBotEmotionForMode,
+} from '../../lib/aiCompanion';
 import { formatRelativeTime } from '../../lib/utils';
 import { AIIntervention } from '../../types/database';
+import { AIBotAvatar } from './AIBotAvatar';
 
 interface AIInterventionCardProps {
   intervention: AIIntervention;
@@ -45,6 +49,12 @@ export function AIInterventionCard({
   const modeMeta = AI_MODE_META[intervention.mode];
   const myFeedback = intervention.feedback?.find((fb) => fb.user_id === currentUserId);
   const payload = intervention.structured_payload ?? {};
+  const botEmotion =
+    myFeedback?.rating === 'helpful'
+      ? 'happy'
+      : myFeedback?.rating === 'not_helpful'
+      ? 'concerned'
+      : getBotEmotionForMode(intervention.mode);
 
   return (
     <motion.article
@@ -64,9 +74,7 @@ export function AIInterventionCard({
         {/* Header: AI Avatar + Identity + Mode Label + Dismiss */}
         <header className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#398BFF]/35 to-[#65C9FF]/25 border border-[#65C9FF]/50 flex items-center justify-center text-[#65C9FF] shadow-[0_0_14px_rgba(101,201,255,0.28)] shrink-0">
-              <Bot className="w-4.5 h-4.5" />
-            </div>
+            <AIBotAvatar emotion={botEmotion} size="md" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-[13.5px] font-semibold text-white keep-white">

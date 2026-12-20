@@ -177,7 +177,16 @@ export function PeoplePage() {
   const outgoingRequests = connections.filter(
     (c) => c.requester_id === user?.id && c.status === 'pending'
   );
-  const acceptedConnections = connections.filter((c) => c.status === 'accepted');
+  const acceptedConnections = useMemo(() => {
+    const seenUsers = new Set<string>();
+    return connections.filter((c) => {
+      if (c.status !== 'accepted') return false;
+      const otherId = c.requester_id === user?.id ? c.addressee_id : c.requester_id;
+      if (!otherId || seenUsers.has(otherId)) return false;
+      seenUsers.add(otherId);
+      return true;
+    });
+  }, [connections, user?.id]);
 
   const availableLanguages = useMemo(() => {
     const peerLangs = recommendations.flatMap((p) => p.languages ?? []);

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  Bot,
   CheckCircle2,
   Compass,
+  Lightbulb,
   PauseCircle,
   PlayCircle,
   Scale,
@@ -18,14 +18,19 @@ import {
   AI_MODE_META,
   AI_MODES,
   AICompanionStatusSummary,
+  BOT_EMOTION_LABELS,
   evaluateAICompanionStatus,
+  getBotEmotionForStatus,
 } from '../../lib/aiCompanion';
 import { AIConversationSettings, AIMode, AIUsageLimit } from '../../types/database';
+import { AIBotAvatar } from './AIBotAvatar';
 
 interface AICompanionTriggerButtonProps {
   settings: AIConversationSettings | null | undefined;
   currentUserId: string | undefined;
   open: boolean;
+  isBusy?: boolean;
+  hasError?: boolean;
   onToggle: () => void;
 }
 
@@ -33,9 +38,12 @@ export function AICompanionTriggerButton({
   settings,
   currentUserId,
   open,
+  isBusy = false,
+  hasError = false,
   onToggle,
 }: AICompanionTriggerButtonProps) {
   const status = evaluateAICompanionStatus(settings, currentUserId);
+  const emotion = getBotEmotionForStatus(status.statusCode, isBusy, hasError);
 
   return (
     <button
@@ -43,18 +51,20 @@ export function AICompanionTriggerButton({
       onClick={onToggle}
       aria-expanded={open}
       aria-label="Toggle oneUPONzero AI Companion panel"
-      className={`group relative inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[12px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65C9FF] ${
+      className={`group relative inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl border text-[12px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65C9FF] ${
         open || status.active
           ? 'bg-[#101827]/95 border-[#398BFF]/45 text-[#E8F4FF] shadow-[0_0_20px_rgba(57,139,255,0.22)] hover:border-[#65C9FF]/70'
           : 'bg-[#090D16]/85 border-[#398BFF]/25 text-[#9AABFF] hover:text-[#E8F4FF] hover:border-[#398BFF]/50'
       }`}
     >
-      <span className="relative inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gradient-to-br from-[#398BFF]/30 to-[#65C9FF]/25 border border-[#65C9FF]/40 text-[#65C9FF]">
-        <Sparkles className="w-3.5 h-3.5" />
+      <span className="relative inline-flex items-center justify-center shrink-0">
+        <AIBotAvatar emotion={emotion} size="xs" className="rounded-lg" />
         <span
           aria-hidden="true"
-          className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2 ring-[#090D16] ${
-            status.active
+          className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#090D16] ${
+            isBusy
+              ? 'bg-[#65C9FF] animate-pulse'
+              : status.active
               ? 'bg-[#65C9FF] shadow-[0_0_8px_#65C9FF]'
               : status.statusCode === 'awaiting_consent'
               ? 'bg-amber-400'
@@ -64,7 +74,7 @@ export function AICompanionTriggerButton({
       </span>
       <span className="hidden sm:inline font-display tracking-tight">oneUPONzero AI</span>
       <span className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#398BFF]/15 text-[#65C9FF] border border-[#398BFF]/25">
-        {status.active ? 'Active' : status.statusCode === 'paused' ? 'Paused' : 'AI'}
+        {isBusy ? 'Thinking' : status.active ? 'Active' : status.statusCode === 'paused' ? 'Paused' : 'AI'}
       </span>
     </button>
   );
@@ -105,7 +115,7 @@ const MODE_ICONS: Record<AIMode, typeof Sparkles> = {
   conversation_revival: Sparkles,
   perspective_bridge: Scale,
   devils_advocate: Compass,
-  knowledge_connector: Bot,
+  knowledge_connector: Lightbulb,
   fact_explorer: SearchCheck,
 };
 
@@ -141,6 +151,11 @@ export function AICompanionPanel({
   const [showThresholds, setShowThresholds] = useState(false);
 
   const status = evaluateAICompanionStatus(settings, currentUserId);
+  const botEmotion = getBotEmotionForStatus(
+    status.statusCode,
+    busyAction !== null && busyAction !== 'settings',
+    Boolean(errorMessage)
+  );
 
   return (
     <AnimatePresence>
@@ -163,11 +178,9 @@ export function AICompanionPanel({
             {/* Header */}
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#398BFF]/30 via-[#151E30] to-[#65C9FF]/25 border border-[#65C9FF]/45 flex items-center justify-center text-[#65C9FF] shadow-[0_0_16px_rgba(101,201,255,0.22)]">
-                  <Sparkles className="w-5 h-5" />
-                </div>
+                <AIBotAvatar emotion={botEmotion} size="lg" />
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-display text-[15px] font-semibold text-white keep-white">
                       oneUPONzero AI
                     </h3>
@@ -180,7 +193,7 @@ export function AICompanionPanel({
                     </span>
                   </div>
                   <p className="text-[12px] text-[#9AABFF]">
-                    Your third perspective · Transparent AI participant
+                    Your third perspective · Mood: {BOT_EMOTION_LABELS[botEmotion]}
                   </p>
                 </div>
               </div>
