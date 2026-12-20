@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   MessageCircle,
-  Send,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -50,6 +49,7 @@ import {
 } from '../../components/ui/primitives';
 import { LinkedText } from '../../components/ui/LinkedText';
 import { MentionTextarea } from '../../components/ui/MentionTextarea';
+import SlingButton from '../../components/ui/SlingButton';
 import { AIIntervention, ChatMessage, Conversation } from '../../types/database';
 
 type TimelineEntry =
@@ -455,7 +455,7 @@ export function MessagesPage() {
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
-            <Card className="overflow-hidden flex flex-col">
+            <Card className="overflow-visible flex flex-col">
               {/* Conversation Header with small AI icon beside header */}
               <header className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -732,16 +732,18 @@ export function MessagesPage() {
                     className="editorial-input flex-1 p-3 text-[13.5px] resize-none"
                     wrapperClassName="flex-1"
                   />
-                  <Button
-                    type="submit"
-                    size="md"
+                  <SlingButton
+                    size={46}
+                    armAt={40}
+                    maxPull={130}
                     disabled={!draft.trim() || sendMessageMutation.isPending}
-                  >
-                    <Send className="w-4 h-4" />
-                    <span className="hidden sm:inline">
-                      {sendMessageMutation.isPending ? 'Sending...' : 'Send'}
-                    </span>
-                  </Button>
+                    ariaLabel={sendMessageMutation.isPending ? 'Sending message' : 'Send message'}
+                    onSend={() => {
+                      if (draft.trim() && !sendMessageMutation.isPending) {
+                        sendMessageMutation.mutate(draft);
+                      }
+                    }}
+                  />
                 </div>
               </form>
             </Card>

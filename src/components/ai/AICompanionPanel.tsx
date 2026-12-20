@@ -4,8 +4,6 @@ import {
   CheckCircle2,
   Compass,
   Lightbulb,
-  PauseCircle,
-  PlayCircle,
   Scale,
   SearchCheck,
   ShieldCheck,
@@ -25,6 +23,8 @@ import {
 import { AIConversationSettings, AIMode, AIUsageLimit } from '../../types/database';
 import { Badge, Button } from '../ui/primitives';
 import { AIBotAvatar } from './AIBotAvatar';
+import SlingButton from '../ui/SlingButton';
+import SquishSwitch from '../ui/SquishSwitch';
 
 interface AICompanionTriggerButtonProps {
   settings: AIConversationSettings | null | undefined;
@@ -241,49 +241,40 @@ export function AICompanionPanel({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant={status.myConsent ? 'secondary' : 'primary'}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <SquishSwitch
+                  checked={status.myConsent}
                   disabled={busyAction !== null}
-                  onClick={() => onUpdateSettings({ consent: !status.myConsent })}
-                >
-                  {status.myConsent ? 'Withdraw consent' : 'Give explicit consent'}
-                </Button>
+                  onChange={(next) => onUpdateSettings({ consent: next })}
+                  label={status.myConsent ? 'Consent given' : 'Explicit consent'}
+                  width={48}
+                  height={26}
+                  radius={13}
+                />
 
-                <Button
-                  size="sm"
-                  variant="secondary"
+                <SquishSwitch
+                  checked={status.myEnabled}
                   disabled={busyAction !== null}
-                  onClick={() => onUpdateSettings({ enabled: !status.myEnabled })}
-                >
-                  {status.myEnabled ? 'Disable AI' : 'Enable AI'}
-                </Button>
+                  onChange={(next) => onUpdateSettings({ enabled: next })}
+                  label={status.myEnabled ? 'AI enabled' : 'AI disabled'}
+                  width={48}
+                  height={26}
+                  radius={13}
+                />
 
-                <Button
-                  size="sm"
-                  variant="tertiary"
+                <SquishSwitch
+                  checked={status.isPaused}
                   disabled={busyAction !== null || !status.myConsent}
-                  onClick={() =>
-                    onUpdateSettings({ pause_minutes: status.isPaused ? 0 : 30 })
-                  }
-                >
-                  {status.isPaused ? (
-                    <>
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      <span>Resume</span>
-                    </>
-                  ) : (
-                    <>
-                      <PauseCircle className="w-3.5 h-3.5" />
-                      <span>Pause 30m</span>
-                    </>
-                  )}
-                </Button>
+                  onChange={(next) => onUpdateSettings({ pause_minutes: next ? 30 : 0 })}
+                  label="Pause 30m"
+                  width={48}
+                  height={26}
+                  radius={13}
+                />
               </div>
             </div>
 
-            {/* 5 Companion Modes (clean 2-col readable cards, zero truncated names) */}
+            {/* 5 Companion Modes (clean 2-col readable cards with SquishSwitch) */}
             <div className="flex flex-col gap-2">
               <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
                 Companion modes
@@ -294,18 +285,15 @@ export function AICompanionPanel({
                   const Icon = MODE_ICONS[mode];
                   const enabled = settings ? Boolean(settings[meta.settingKey]) : true;
                   return (
-                    <button
+                    <div
                       key={mode}
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => onUpdateSettings({ [meta.settingKey]: !enabled })}
-                      className={`text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
+                      className={`px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
                         enabled
                           ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--ink-primary)]'
-                          : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
                             enabled
@@ -315,25 +303,25 @@ export function AICompanionPanel({
                         >
                           <Icon className="w-3.5 h-3.5" />
                         </span>
-                        <span className="min-w-0">
+                        <div className="min-w-0">
                           <span className="block text-[12.5px] font-semibold leading-tight text-[var(--ink-primary)]">
                             {meta.label}
                           </span>
                           <span className="block text-[11px] text-[var(--ink-muted)] line-clamp-1 mt-0.5">
                             {meta.description}
                           </span>
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold border ${
-                          enabled
-                            ? 'bg-[var(--bg-card)] border-[var(--accent-border)] text-[var(--accent)]'
-                            : 'bg-transparent border-[var(--border-hairline)] text-[var(--ink-muted)]'
-                        }`}
-                      >
-                        {enabled ? 'ON' : 'OFF'}
-                      </span>
-                    </button>
+                        </div>
+                      </div>
+                      <SquishSwitch
+                        checked={enabled}
+                        disabled={busyAction !== null}
+                        onChange={(next) => onUpdateSettings({ [meta.settingKey]: next })}
+                        ariaLabel={`Toggle ${meta.label}`}
+                        width={46}
+                        height={24}
+                        radius={12}
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -359,7 +347,7 @@ export function AICompanionPanel({
                 </select>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex items-center gap-3">
                 <input
                   type="text"
                   value={promptFocus}
@@ -367,10 +355,14 @@ export function AICompanionPanel({
                   placeholder="Optional focus (e.g. 'Fact-check that study' or 'Compare both views')"
                   className="editorial-input flex-1 px-3 py-2 text-[13px]"
                 />
-                <Button
-                  size="md"
+                <SlingButton
+                  size={42}
+                  armAt={36}
+                  maxPull={110}
                   disabled={!status.active || busyAction !== null}
-                  onClick={async () => {
+                  ariaLabel={busyAction === 'ask_ai' ? 'Thinking' : 'Ask oneUPONzero AI'}
+                  onSend={async () => {
+                    if (!status.active || busyAction !== null) return;
                     await onAskAI({
                       action: 'ask_ai',
                       mode: selectedAskMode,
@@ -378,10 +370,7 @@ export function AICompanionPanel({
                     });
                     setPromptFocus('');
                   }}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{busyAction === 'ask_ai' ? 'Thinking...' : 'Ask AI'}</span>
-                </Button>
+                />
               </div>
 
               <div className="flex flex-wrap gap-1.5">

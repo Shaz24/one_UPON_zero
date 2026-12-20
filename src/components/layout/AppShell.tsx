@@ -1,7 +1,17 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Comment01Icon,
+  Compass01Icon,
+  Message01Icon,
+  Notification01Icon,
+  Settings01Icon,
+  UserGroupIcon,
+  UserSearch01Icon,
+} from '@hugeicons/core-free-icons';
 import {
   Bell,
   Compass,
@@ -36,7 +46,9 @@ import { Badge, Button, Card, UserAvatar } from '../ui/primitives';
 import { BrandLogo } from '../ui/BrandLogo';
 import FluxLines from '../ui/FluxLines';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { AIBotAvatar } from '../ai/AIBotAvatar';
 import { AIBotDockWidget } from '../ai/AIBotDockWidget';
+import Dock, { DockItemData } from '../ui/Dock';
 
 interface AppShellProps {
   rightSidebarExtras?: React.ReactNode;
@@ -53,8 +65,9 @@ export function AppShell({
 }: AppShellProps) {
   const { profile, user, isConfigured } = useAuth();
   const { pushPopup } = useNotificationPopup();
-  const { theme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const isLight = theme === 'light';
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const prefersReduced = useReducedMotion();
@@ -164,13 +177,102 @@ export function AppShell({
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
 
-  const mobileNav = [
-    { to: '/discover', label: 'Discover', icon: Compass },
-    { to: '/communities', label: 'Circles', icon: Users },
-    { to: '/discussions', label: 'Discuss', icon: MessageSquareText },
-    { to: '/people', label: 'People', icon: UserSearch },
-    { to: '/notifications', label: 'Alerts', icon: Bell, badge: unreadCount },
-  ];
+  const dockItems = useMemo<DockItemData[]>(() => {
+    const glyph = (icon: typeof Compass01Icon) => (
+      <HugeiconsIcon icon={icon} size="1em" strokeWidth={1.85} />
+    );
+
+    return [
+      {
+        icon: glyph(Compass01Icon),
+        label: 'Discover',
+        active: pathname === '/discover',
+        onClick: () => navigate('/discover'),
+        menu: [
+          { label: 'Open Discover', onClick: () => navigate('/discover') },
+          { label: 'Search Network', shortcut: '/', onClick: () => navigate('/search') },
+        ],
+      },
+      {
+        icon: glyph(UserGroupIcon),
+        label: 'Communities',
+        active: pathname.startsWith('/communities'),
+        onClick: () => navigate('/communities'),
+      },
+      {
+        icon: glyph(Comment01Icon),
+        label: 'Discussions',
+        active: pathname.startsWith('/discussions'),
+        onClick: () => navigate('/discussions'),
+        menu: [
+          { label: 'All Discussions', onClick: () => navigate('/discussions') },
+          { label: 'Explore Circles', onClick: () => navigate('/communities') },
+        ],
+      },
+      {
+        icon: glyph(Message01Icon),
+        label: 'Messages',
+        active: pathname.startsWith('/messages'),
+        onClick: () => navigate('/messages'),
+        menu: [
+          { label: 'Open Messages', onClick: () => navigate('/messages') },
+          { label: 'Connected Peers', onClick: () => navigate('/people?tab=connected') },
+        ],
+      },
+      {
+        icon: glyph(UserSearch01Icon),
+        label: 'People',
+        active: pathname.startsWith('/people'),
+        onClick: () => navigate('/people'),
+        menu: [
+          { label: 'Recommended', onClick: () => navigate('/people') },
+          { label: 'Requests', onClick: () => navigate('/people?tab=requests') },
+          { label: 'Connections', onClick: () => navigate('/people?tab=connected') },
+        ],
+      },
+      { separator: true },
+      {
+        icon: (
+          <AIBotAvatar
+            emotion="happy"
+            size="xs"
+            animated={false}
+            className="w-7 h-7 border-0 bg-transparent shadow-none"
+          />
+        ),
+        label: 'oneUPONzero AI',
+        active: pathname.startsWith('/messages'),
+        onClick: () => navigate('/messages'),
+        menu: [
+          { label: 'Open AI Chat', onClick: () => navigate('/messages') },
+          { label: 'Find Peers to Chat', onClick: () => navigate('/people?tab=connected') },
+        ],
+      },
+      {
+        icon: glyph(Notification01Icon),
+        label: 'Notifications',
+        active: pathname === '/notifications',
+        badge: unreadCount > 0 ? unreadCount : undefined,
+        onClick: () => navigate('/notifications'),
+      },
+      {
+        icon: glyph(Settings01Icon),
+        label: 'Settings',
+        active: pathname === '/settings' || pathname.startsWith('/profile'),
+        onClick: () => navigate('/settings'),
+        menu: [
+          { label: 'Settings', onClick: () => navigate('/settings') },
+          { label: 'My Profile', onClick: () => navigate(profileUrl) },
+          { separator: true },
+          {
+            label: 'Dark Mode',
+            checked: !isLight,
+            onClick: toggleTheme,
+          },
+        ],
+      },
+    ];
+  }, [isLight, navigate, pathname, profileUrl, toggleTheme, unreadCount]);
 
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -314,7 +416,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen flex flex-col pb-20 md:pb-0 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
       {/* Subtle Reactive Ambient FluxLines Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
         <FluxLines
@@ -594,45 +696,20 @@ export function AppShell({
         </aside>
       </div>
 
-      {/* Mobile Bottom Navigation Dock (< md) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--bg-glass)] backdrop-blur-2xl border-t border-[var(--border-hairline)] px-2 grid grid-cols-5 items-center"
-      >
-        {mobileNav.map((item) => {
-          const IconComp = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium transition-colors duration-150 ${
-                  isActive
-                    ? 'text-[var(--accent)] font-semibold'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span className="absolute -top-[1px] w-7 h-[2px] rounded-full bg-gradient-to-r from-[#FB7185] to-[#DC2626]" />
-                  )}
-                  <span className="relative">
-                    <IconComp className="w-5 h-5" />
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="absolute -top-1 -right-2 px-1 min-w-[14px] h-[14px] rounded-full bg-[#DC2626] dark:bg-[#EF4444] text-white keep-white font-mono text-[9px] font-bold flex items-center justify-center">
-                        {item.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span>{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          );
-        })}
-      </nav>
+      {/* Interactive macOS-style Navigation Dock */}
+      <Dock
+        items={dockItems}
+        position="bottom"
+        theme={isLight ? 'light' : 'dark'}
+        baseItemSize={46}
+        magnification={64}
+        panelHeight={62}
+        gap={8}
+        roundness={0.55}
+        badgeColor={isLight ? '#dc2626' : '#ef4444'}
+        accentColor={isLight ? '#dc2626' : '#ef4444'}
+        style={{ position: 'fixed', zIndex: 40 }}
+      />
 
       <AIBotDockWidget />
     </div>

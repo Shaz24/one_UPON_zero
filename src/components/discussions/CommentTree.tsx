@@ -13,6 +13,7 @@ import { MentionTextarea } from '../ui/MentionTextarea';
 import { MentionCandidate } from '../../services/profile.service';
 import { ModerationFeedbackBanner, ReportDialog } from '../moderation/ModerationModals';
 import { StickerPicker } from '../stickers/StickerPicker';
+import SlingButton from '../ui/SlingButton';
 
 export function CommentTree({
   comments,
@@ -243,13 +244,22 @@ function CommentNode({
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <StickerPicker selected={replySticker} onSelect={setReplySticker} buttonLabel="Add sticker" />
-                <div className="flex justify-end gap-2">
+                <div className="flex items-center justify-end gap-2.5">
                   <Button size="sm" variant="secondary" onClick={() => setReplyOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" size="sm" disabled={replyMutation.isPending}>
-                    Post reply
-                  </Button>
+                  <SlingButton
+                    size={38}
+                    armAt={30}
+                    maxPull={90}
+                    disabled={(!replyContent.trim() && !replySticker) || replyMutation.isPending}
+                    ariaLabel={replyMutation.isPending ? 'Posting reply' : 'Post reply'}
+                    onSend={() => {
+                      if ((replyContent.trim() || replySticker) && !replyMutation.isPending) {
+                        replyMutation.mutate();
+                      }
+                    }}
+                  />
                 </div>
               </div>
             </form>

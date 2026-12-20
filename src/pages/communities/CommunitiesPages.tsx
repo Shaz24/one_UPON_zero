@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Compass, Flag, MessageSquarePlus, Search, ShieldCheck, Users } from 'lucide-react';
@@ -19,6 +19,7 @@ import {
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { MentionTextarea } from '../../components/ui/MentionTextarea';
+import SlingButton from '../../components/ui/SlingButton';
 import { CarouselPreset, CircularCarousel } from '../../components/ui/CircularCarousel';
 import {
   Badge,
@@ -437,6 +438,7 @@ export function CommunityDetailsPage() {
   const navigate = useNavigate();
 
   const [activeChannel, setActiveChannel] = useState<string>('all');
+  const createFormRef = useRef<HTMLFormElement | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -659,6 +661,7 @@ export function CommunityDetailsPage() {
             title={`New discussion in ${community.name}`}
           >
             <form
+              ref={createFormRef}
               onSubmit={(e) => {
                 e.preventDefault();
                 createMutation.mutate();
@@ -700,13 +703,18 @@ export function CommunityDetailsPage() {
                 onChange={setMediaItems}
                 associatedText={`${title}\n${content}`}
               />
-              <div className="flex justify-end gap-2.5">
+              <div className="flex items-center justify-end gap-3">
                 <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
-                </Button>
+                <SlingButton
+                  size={42}
+                  armAt={34}
+                  maxPull={100}
+                  disabled={createMutation.isPending}
+                  ariaLabel={createMutation.isPending ? 'Scanning and publishing' : 'Publish discussion'}
+                  onSend={() => createFormRef.current?.requestSubmit()}
+                />
               </div>
             </form>
           </Modal>

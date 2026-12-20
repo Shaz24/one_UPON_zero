@@ -22,6 +22,7 @@ import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { OpenAlexTopicModal } from '../../components/interests/OpenAlexTopicModal';
 import { LanguagePicker } from '../../components/ui/LanguagePicker';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import SquishSwitch from '../../components/ui/SquishSwitch';
 import {
   Badge,
   Button,
@@ -591,7 +592,7 @@ export function SettingsPage() {
             <h2 className="font-display text-[17px] font-semibold text-[var(--ink-primary)]">
               Privacy &amp; notifications
             </h2>
-            <label className="flex items-center justify-between gap-4 cursor-pointer p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-hairline)]">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-hairline)]">
               <div>
                 <p className="text-[14px] font-medium text-[var(--ink-primary)]">
                   Discoverable by shared interests
@@ -600,27 +601,31 @@ export function SettingsPage() {
                   Allow matched peers to see your profile in Discover People.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <SquishSwitch
                 checked={isDiscoverable}
-                onChange={(e) => setIsDiscoverable(e.target.checked)}
-                className="w-4 h-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                onChange={setIsDiscoverable}
+                ariaLabel="Discoverable by shared interests"
+                width={52}
+                height={28}
+                radius={14}
               />
-            </label>
-            <label className="flex items-center justify-between gap-4 cursor-pointer p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-hairline)]">
+            </div>
+            <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-hairline)]">
               <div>
                 <p className="text-[14px] font-medium text-[var(--ink-primary)]">Email digest</p>
                 <p className="text-[13px] text-[var(--ink-muted)]">
                   Receive a calm daily summary of replies.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <SquishSwitch
                 checked={emailDigest}
-                onChange={(e) => setEmailDigest(e.target.checked)}
-                className="w-4 h-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                onChange={setEmailDigest}
+                ariaLabel="Email digest"
+                width={52}
+                height={28}
+                radius={14}
               />
-            </label>
+            </div>
             <div className="flex justify-end pt-2">
               <Button type="submit" disabled={savingProfile}>
                 {savingProfile ? 'Saving changes...' : 'Save all changes'}

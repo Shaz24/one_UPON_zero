@@ -12,6 +12,7 @@ import { joinCommunity, leaveCommunity, listCommunities } from '../../services/c
 import { createDiscussion, listDiscussions } from '../../services/discussion.service';
 import { DiscussionCard } from '../../components/discussions/DiscussionCard';
 import { MentionTextarea } from '../../components/ui/MentionTextarea';
+import SlingButton from '../../components/ui/SlingButton';
 import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaModeration';
 import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import {
@@ -359,13 +360,20 @@ export function DiscoverPage() {
             associatedText={`${watch('title') ?? ''}\n${watch('content') ?? ''}`}
           />
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex items-center justify-end gap-3 pt-2">
             <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? 'Publishing...' : 'Publish'}
-            </Button>
+            <SlingButton
+              size={42}
+              armAt={34}
+              maxPull={100}
+              disabled={isSubmitting}
+              ariaLabel={isSubmitting ? 'Publishing discussion' : 'Publish discussion'}
+              onSend={() => {
+                void handleSubmit(onCreateDiscussion)();
+              }}
+            />
           </div>
         </form>
       </Modal>

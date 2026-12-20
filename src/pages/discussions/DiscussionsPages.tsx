@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MessageSquarePlus, MessageSquareText, Search } from 'lucide-react';
@@ -21,6 +21,7 @@ import { ModerationOutcomeError, UploadedMediaResult } from '../../lib/mediaMode
 import { MediaAttachmentPicker, ModerationFeedbackBanner } from '../../components/moderation/ModerationModals';
 import { StickerPicker } from '../../components/stickers/StickerPicker';
 import { MentionTextarea } from '../../components/ui/MentionTextarea';
+import SlingButton from '../../components/ui/SlingButton';
 import { StickerItem } from '../../types/database';
 
 export function DiscussionsFeedPage() {
@@ -39,6 +40,7 @@ export function DiscussionsFeedPage() {
   const [mediaItems, setMediaItems] = useState<UploadedMediaResult[]>([]);
   const [postSticker, setPostSticker] = useState<StickerItem | null>(null);
   const [modError, setModError] = useState<ModerationOutcomeError | null>(null);
+  const createFormRef = useRef<HTMLFormElement | null>(null);
 
   const { data: communities = [] } = useQuery({
     queryKey: ['communities', user?.id],
@@ -142,6 +144,7 @@ export function DiscussionsFeedPage() {
 
       <Modal open={composerOpen} onClose={() => setComposerOpen(false)} title="Start a discussion">
         <form
+          ref={createFormRef}
           onSubmit={(e) => {
             e.preventDefault();
             createMutation.mutate();
@@ -185,13 +188,18 @@ export function DiscussionsFeedPage() {
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StickerPicker selected={postSticker} onSelect={setPostSticker} buttonLabel="Add sticker" />
-            <div className="flex justify-end gap-2.5">
+            <div className="flex items-center justify-end gap-3">
               <Button variant="secondary" size="sm" onClick={() => setComposerOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Scanning & Publishing...' : 'Publish'}
-              </Button>
+              <SlingButton
+                size={42}
+                armAt={34}
+                maxPull={100}
+                disabled={createMutation.isPending}
+                ariaLabel={createMutation.isPending ? 'Scanning and publishing' : 'Publish discussion'}
+                onSend={() => createFormRef.current?.requestSubmit()}
+              />
             </div>
           </div>
         </form>
@@ -310,11 +318,20 @@ export function DiscussionDetailPage() {
                   placeholder="Add a thoughtful reply or attach a sticker... (type @username to mention someone)"
                   className="editorial-input p-3.5 text-[14px]"
                 />
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <StickerPicker selected={replySticker} onSelect={setReplySticker} buttonLabel="Attach sticker" />
-                  <Button type="submit" size="sm" disabled={replyMutation.isPending}>
-                    {replyMutation.isPending ? 'Posting...' : 'Post reply'}
-                  </Button>
+                  <SlingButton
+                    size={44}
+                    armAt={36}
+                    maxPull={120}
+                    disabled={(!replyContent.trim() && !replySticker) || replyMutation.isPending}
+                    ariaLabel={replyMutation.isPending ? 'Posting reply' : 'Post reply'}
+                    onSend={() => {
+                      if ((replyContent.trim() || replySticker) && !replyMutation.isPending) {
+                        replyMutation.mutate();
+                      }
+                    }}
+                  />
                 </div>
               </form>
             )}
