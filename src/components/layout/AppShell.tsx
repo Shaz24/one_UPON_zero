@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
@@ -12,7 +12,7 @@ import {
   UserGroupIcon,
   UserSearch01Icon,
 } from '@hugeicons/core-free-icons';
-import { Bell, MessageSquarePlus, Search } from 'lucide-react';
+import { Bell, Search } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationPopup } from '../../contexts/NotificationPopupContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -34,6 +34,7 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 import { AIBotAvatar } from '../ai/AIBotAvatar';
 import { AIBotDockWidget } from '../ai/AIBotDockWidget';
 import Dock, { DockItemData } from '../ui/Dock';
+import CardNav, { CardNavItem, CardNavRouterLink } from '../ui/CardNav';
 
 interface AppShellProps {
   rightSidebarExtras?: React.ReactNode;
@@ -57,6 +58,8 @@ export function AppShell({
   const queryClient = useQueryClient();
   const prefersReduced = useReducedMotion();
   const [headerQuery, setHeaderQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
   );
@@ -69,6 +72,26 @@ export function AppShell({
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      if (searchInputRef.current && searchInputRef.current.offsetParent !== null) {
+        searchInputRef.current.focus();
+      } else {
+        navigate('/search');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
 
   useRealtimeSubscriptions(user?.id, activeDiscussionId, activeConversationId);
 
@@ -259,6 +282,7 @@ export function AppShell({
 
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    setNavOpen(false);
     const trimmed = headerQuery.trim();
     if (trimmed) {
       navigate(`/search?q=${encodeURIComponent(trimmed)}`);
@@ -266,6 +290,48 @@ export function AppShell({
       navigate('/search');
     }
   };
+
+  const cardNavItems = useMemo<CardNavItem[]>(() => {
+    return [
+      {
+        label: 'Explore',
+        description: 'Circles, discussions, and ideas across the network.',
+        links: [
+          { label: 'Discover feed', href: '/discover' },
+          { label: 'Communities', href: '/communities' },
+          { label: 'Discussions', href: '/discussions' },
+          { label: 'Search network', href: '/search' },
+        ],
+      },
+      {
+        label: 'Connect & AI',
+        description: 'Private 1-on-1 chats with peers and oneUPONzero AI.',
+        links: [
+          { label: 'Messages', href: '/messages' },
+          { label: 'People & matches', href: '/people' },
+          {
+            label: unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications',
+            href: '/notifications',
+          },
+        ],
+      },
+      {
+        label: profile?.full_name ? profile.full_name.split(' ')[0] : 'Workspace',
+        description: profile?.username
+          ? `@${profile.username} • Profile & appearance controls`
+          : 'Profile, appearance, and account controls.',
+        links: [
+          { label: 'My profile', href: profileUrl },
+          { label: 'Settings', href: '/settings' },
+          {
+            label: isLight ? 'Switch to dark mode' : 'Switch to light mode',
+            onClick: toggleTheme,
+          },
+          ...(isStaff ? [{ label: 'Moderation', href: '/admin' }] : []),
+        ],
+      },
+    ];
+  }, [isLight, isStaff, profile?.full_name, profile?.username, profileUrl, toggleTheme, unreadCount]);
 
   return (
     <div className="min-h-dvh flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
@@ -287,88 +353,111 @@ export function AppShell({
         />
       </div>
 
-      {/* Unified Top Glass Command Bar */}
-      <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-xl sm:backdrop-blur-2xl">
-        <div className="max-w-[1400px] mx-auto h-full px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              to="/discover"
-              className="flex items-center gap-2 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl"
-            >
-              <BrandLogo size="sm" />
-              <span className="font-display font-semibold text-[15px] sm:text-[16px] tracking-tight text-[var(--ink-primary)]">
-                oneUPONzero
-              </span>
-            </Link>
-          </div>
-
-          <form onSubmit={handleHeaderSearch} className="hidden md:flex flex-1 max-w-md mx-4">
-            <label className="relative w-full flex items-center">
-              <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
-              <input
-                type="search"
-                value={headerQuery}
-                onChange={(e) => setHeaderQuery(e.target.value)}
-                placeholder="Search people, circles, threads, or topics..."
-                className="editorial-input pl-10 pr-10 py-1.5 text-[13.5px]"
-              />
-              <span className="pointer-events-none absolute right-3 font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                /
-              </span>
-            </label>
-          </form>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <Link to="/discussions" className="hidden sm:inline-flex">
-              <Button size="sm" variant="secondary">
-                <MessageSquarePlus className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span>Discuss</span>
-              </Button>
-            </Link>
-
-            <ThemeToggle compact />
-
-            <button
-              type="button"
-              aria-label="Global search"
-              onClick={() => navigate('/search')}
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Notifications"
-              onClick={() => navigate('/notifications')}
-              className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-[18px] rounded-full bg-gradient-to-r from-[#DC2626] to-[#E11D48] dark:from-[#EF4444] dark:to-[#E11D48] text-white keep-white font-mono text-[10px] font-semibold flex items-center justify-center tabular-nums shadow-sm">
-                  {unreadCount}
+      {/* Top Floating CardNav Header with all existing search, theme, notifications & profile actions */}
+      <header className="sticky top-0 z-30 pt-2.5 sm:pt-3 px-3 sm:px-4 lg:px-6 pointer-events-none">
+        <div className="pointer-events-auto">
+          <CardNav
+            open={navOpen}
+            onOpenChange={setNavOpen}
+            logo={
+              <span className="inline-flex items-center gap-2">
+                <BrandLogo size="sm" />
+                <span className="hidden min-[430px]:inline font-display font-semibold text-[15px] sm:text-[16px] tracking-tight text-[var(--ink-primary)]">
+                  oneUPONzero
                 </span>
-              )}
-            </button>
+              </span>
+            }
+            logoAlt="oneUPONzero Discover"
+            logoHref="/discover"
+            items={cardNavItems}
+            cta={{ label: 'Discuss', href: '/discussions' }}
+            leftSlot={
+              <form onSubmit={handleHeaderSearch} className="hidden lg:flex flex-1 max-w-[290px]">
+                <label className="relative w-full flex items-center">
+                  <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={headerQuery}
+                    onChange={(e) => setHeaderQuery(e.target.value)}
+                    placeholder="Search people, circles..."
+                    className="editorial-input pl-8 pr-8 py-1.5 text-[12.5px] rounded-xl"
+                  />
+                  <span className="pointer-events-none absolute right-2.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                    /
+                  </span>
+                </label>
+              </form>
+            }
+            rightSlot={
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ThemeToggle compact />
 
-            {profile && (
-              <Link
-                to={profileUrl}
-                aria-label="Open profile"
-                className="inline-flex items-center gap-2 rounded-full pl-0.5 pr-0.5 xl:pr-2 py-0.5 border border-transparent hover:border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)] transition-colors"
-              >
-                <UserAvatar src={profile.avatar_url} name={profile.full_name} size="sm" />
-                <span className="hidden xl:inline text-[12.5px] font-medium text-[var(--ink-primary)] max-w-[100px] truncate">
-                  {profile.full_name.split(' ')[0]}
-                </span>
-              </Link>
-            )}
-          </div>
+                <button
+                  type="button"
+                  aria-label="Global search"
+                  onClick={() => navigate('/search')}
+                  className="lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  onClick={() => navigate('/notifications')}
+                  className="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-[16px] rounded-full bg-gradient-to-r from-[#DC2626] to-[#E11D48] dark:from-[#EF4444] dark:to-[#E11D48] text-white keep-white font-mono text-[9.5px] font-semibold flex items-center justify-center tabular-nums shadow-sm">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {profile && (
+                  <Link
+                    to={profileUrl}
+                    aria-label="Open profile"
+                    className="inline-flex items-center gap-1.5 rounded-full pl-0.5 pr-0.5 xl:pr-2 py-0.5 border border-transparent hover:border-[var(--border-hairline)] hover:bg-[var(--bg-elevated)] transition-colors"
+                  >
+                    <UserAvatar src={profile.avatar_url} name={profile.full_name} size="sm" />
+                    <span className="hidden xl:inline text-[12.5px] font-medium text-[var(--ink-primary)] max-w-[90px] truncate">
+                      {profile.full_name.split(' ')[0]}
+                    </span>
+                  </Link>
+                )}
+              </div>
+            }
+            drawerHeader={
+              <form onSubmit={handleHeaderSearch} className="lg:hidden">
+                <label className="relative w-full flex items-center">
+                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={headerQuery}
+                    onChange={(e) => setHeaderQuery(e.target.value)}
+                    placeholder="Search people, circles, threads, or topics..."
+                    tabIndex={navOpen ? undefined : -1}
+                    className="editorial-input pl-10 pr-4 py-2 text-[13.5px]"
+                  />
+                </label>
+              </form>
+            }
+            theme={isLight ? 'light' : 'dark'}
+            surface="glass"
+            cardEffect="rise"
+            accentColor={isLight ? '#dc2626' : '#ef4444'}
+            maxWidth={1360}
+            cardHeight={164}
+            linkComponent={CardNavRouterLink}
+          />
         </div>
       </header>
 
       {/* 2-Column Prismatic Observatory Workspace */}
-      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_300px] gap-4 sm:gap-6 px-3 sm:px-4 lg:px-6">
+      <div className="relative z-10 flex-1 w-full max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_300px] gap-4 sm:gap-6 px-3 sm:px-4 lg:px-6 pt-2">
         <main className="py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 min-w-0">
           {prefersReduced ? (
             children
@@ -384,7 +473,7 @@ export function AppShell({
           )}
         </main>
 
-        <aside className="hidden md:flex sticky top-16 h-[calc(100vh-4rem)] py-6 flex-col gap-4 overflow-y-auto">
+        <aside className="hidden md:flex sticky top-20 h-[calc(100vh-5rem)] py-6 flex-col gap-4 overflow-y-auto">
           {rightSidebarExtras}
 
           <Card className="p-4 flex flex-col gap-3">
