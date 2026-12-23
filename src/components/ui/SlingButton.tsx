@@ -479,6 +479,7 @@ export default function SlingButton({
           type="button"
           className="sling-button__pad"
           aria-label={ariaLabel}
+          title={`${ariaLabel} — tap or drag to release`}
           aria-describedby={hintId}
           aria-disabled={disabled || undefined}
           data-held={held ? '' : undefined}

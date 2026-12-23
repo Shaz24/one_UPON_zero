@@ -47,6 +47,7 @@ import {
   Badge,
   Button,
   Card,
+  Modal,
   PageHero,
   UserAvatar,
 } from '../../components/ui/primitives';
@@ -58,6 +59,23 @@ import { AIIntervention, ChatMessage, Conversation } from '../../types/database'
 type TimelineEntry =
   | { kind: 'message'; createdAt: string; item: ChatMessage }
   | { kind: 'ai'; createdAt: string; item: AIIntervention };
+
+function formatDayLabel(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86_400_000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined });
+}
+
+const CHAT_STARTERS = [
+  "What's something you changed your mind about recently?",
+  'Any idea or book you could talk about for hours?',
+  'What question has been on your mind this week?',
+];
 
 export function MessagesPage() {
   const { conversationId } = useParams<{ conversationId?: string }>();
@@ -73,6 +91,7 @@ export function MessagesPage() {
   const [aiError, setAiError] = useState<string | null>(null);
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [confirmDeleteConvOpen, setConfirmDeleteConvOpen] = useState(false);
   const timelineEndRef = useRef<HTMLDivElement | null>(null);
   const timelineScrollRef = useRef<HTMLDivElement | null>(null);
   const typingChannelRef = useRef<ReturnType<ReturnType<typeof getSupabaseClient>['channel']> | null>(null);
@@ -329,6 +348,23 @@ export function MessagesPage() {
     try {
       await updateAIConversationSettings(activeConversationId, user.id, aiSettings ?? null, updates);
       await queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
+      if (updates.consent === true) {
+        pushPopup({ label: 'CONSENT', title: 'AI consent enabled for this chat', tone: 'success' });
+      } else if (updates.consent === false) {
+        pushPopup({ label: 'CONSENT', title: 'AI consent withdrawn', tone: 'info' });
+      } else if (typeof updates.pause_minutes === 'number') {
+        pushPopup({
+          label: 'oneUPONzero AI',
+          title: updates.pause_minutes > 0 ? 'AI paused for 30 minutes' : 'AI resumed',
+          tone: 'info',
+        });
+      } else if (typeof updates.enabled === 'boolean') {
+        pushPopup({
+          label: 'oneUPONzero AI',
+          title: updates.enabled ? 'AI companion enabled' : 'AI companion disabled',
+          tone: 'info',
+        });
+      }
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Could not update AI settings.');
     } finally {
@@ -597,11 +633,37 @@ export function MessagesPage() {
                     type="button"
                     aria-label="Delete conversation"
                     title="Delete conversation"
-                    onClick={() => deleteConversationMutation.mutate(activeConversation.id)}
+                    onClick={() => setConfirmDeleteConvOpen(true)}
                     className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-red-400 hover:border-red-400/40 flex items-center justify-center transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
+                  <Modal
+                    open={confirmDeleteConvOpen}
+                    onClose={() => setConfirmDeleteConvOpen(false)}
+                    title="Delete conversation?"
+                    subtitle={`This removes your chat thread with ${activePartner?.full_name ?? 'this peer'} from your inbox.`}
+                  >
+                    <div className="flex items-center justify-end gap-2.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setConfirmDeleteConvOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={deleteConversationMutation.isPending}
+                        onClick={() => {
+                          setConfirmDeleteConvOpen(false);
+                          deleteConversationMutation.mutate(activeConversation.id);
+                        }}
+                      >
+                        {deleteConversationMutation.isPending ? 'Deleting...' : 'Delete chat'}
+                      </Button>
+                    </div>
+                  </Modal>
                 </div>
               </header>
 
@@ -710,7 +772,7 @@ export function MessagesPage() {
                       ))}
                     </div>
                   ) : timeline.length === 0 ? (
-                  <div className="my-auto text-center py-10 flex flex-col items-center gap-2">
+                  <div className="my-auto text-center py-8 sm:py-10 flex flex-col items-center gap-3">
                     <Sparkles className="w-6 h-6 text-[var(--accent)]" />
                     <p className="text-[14px] font-medium text-[var(--ink-primary)]">
                       Start your conversation with {activePartner?.full_name ?? 'your peer'}
@@ -719,15 +781,42 @@ export function MessagesPage() {
                       Exchange ideas naturally. Whenever both of you opt in, oneUPONzero AI can
                       join as a transparent third perspective.
                     </p>
+                    <div className="flex flex-wrap justify-center gap-2 pt-1 max-w-lg">
+                      {CHAT_STARTERS.map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => setDraft(starter)}
+                          className="px-3 py-1.5 rounded-full text-[12px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--ink-primary)] transition-colors"
+                        >
+                          {starter}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ) : (
-                  timeline.map((entry) => {
+                  timeline.map((entry, idx) => {
+                    const currentDay = new Date(entry.createdAt).toDateString();
+                    const prevDay =
+                      idx > 0 ? new Date(timeline[idx - 1].createdAt).toDateString() : null;
+                    const showDayDivider = currentDay !== prevDay;
+                    const dayDividerNode = showDayDivider ? (
+                      <div className="flex items-center gap-3 my-1">
+                        <span className="h-px flex-1 bg-[var(--border-hairline)]" />
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                          {formatDayLabel(entry.createdAt)}
+                        </span>
+                        <span className="h-px flex-1 bg-[var(--border-hairline)]" />
+                      </div>
+                    ) : null;
+
                     if (entry.kind === 'ai' && user?.id) {
                       return (
-                        <AIInterventionCard
-                          key={`ai-${entry.item.id}`}
-                          intervention={entry.item}
-                          currentUserId={user.id}
+                        <div key={`ai-${entry.item.id}`} className="flex flex-col gap-2">
+                          {dayDividerNode}
+                          <AIInterventionCard
+                            intervention={entry.item}
+                            currentUserId={user.id}
                           onUseSuggestedQuestion={(q) => setDraft(q)}
                           onFollowUp={(action, focus) =>
                             handleAskAI({
@@ -776,18 +865,20 @@ export function MessagesPage() {
                             });
                           }}
                         />
+                        </div>
                       );
                     }
 
                     const msg = entry.item as ChatMessage;
                     const isMine = msg.sender_id === user?.id;
                     return (
-                      <div
-                        key={`msg-${msg.id}`}
-                        className={`flex items-end gap-2.5 ${
-                          isMine ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
+                      <div key={`msg-${msg.id}`} className="flex flex-col gap-2">
+                        {dayDividerNode}
+                        <div
+                          className={`flex items-end gap-2.5 ${
+                            isMine ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
                         {!isMine && (
                           <UserAvatar
                             src={msg.sender?.avatar_url ?? activePartner?.avatar_url}
@@ -809,6 +900,7 @@ export function MessagesPage() {
                             {isMine ? 'You' : msg.sender?.full_name ?? activePartner?.full_name} ·{' '}
                             {formatRelativeTime(msg.created_at)}
                           </p>
+                        </div>
                         </div>
                       </div>
                     );

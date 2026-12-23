@@ -1134,6 +1134,7 @@ export default function Dock({
             type="button"
             className={`dock-item${item.className ? ` ${item.className}` : ''}`}
             aria-label={item.label}
+            title={item.label}
             aria-haspopup={item.menu?.length ? 'menu' : undefined}
             aria-expanded={item.menu?.length ? openIndex === index : undefined}
             data-open={openIndex === index ? '' : undefined}

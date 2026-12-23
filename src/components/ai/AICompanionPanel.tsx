@@ -26,6 +26,7 @@ import {
 } from '../../lib/aiCompanion';
 import { AIConversationSettings, AIMode, AIUsageLimit } from '../../types/database';
 import { AIBotAvatar } from './AIBotAvatar';
+import { Button, Modal } from '../ui/primitives';
 import SlingButton from '../ui/SlingButton';
 import SquishSwitch from '../ui/SquishSwitch';
 
@@ -160,6 +161,7 @@ export function AICompanionPanel({
   const [promptFocus, setPromptFocus] = useState('');
   const [selectedAskMode, setSelectedAskMode] = useState<AIMode>('perspective_bridge');
   const [showThresholds, setShowThresholds] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const status = evaluateAICompanionStatus(settings, currentUserId);
   const botEmotion = getBotEmotionForStatus(
@@ -420,6 +422,18 @@ export function AICompanionPanel({
                 </span>
               </div>
 
+              {!status.active && (
+                <p className="text-[11.5px] text-[var(--ink-muted)] bg-[var(--bg-card)]/75 border border-[var(--border-hairline)] rounded-xl px-3 py-1.5">
+                  {!status.myConsent
+                    ? 'Tap "Give consent" above to unlock Ask AI.'
+                    : !status.partnerConsent
+                    ? `Waiting for ${partnerName} to consent before Ask AI unlocks.`
+                    : status.isPaused
+                    ? 'Turn off "Pause 30m" above to ask questions.'
+                    : 'Enable AI above to ask questions.'}
+                </p>
+              )}
+
               <div className="relative flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]/85 px-3 py-1.5 focus-within:border-[var(--accent)] transition-colors">
                 <ActiveAskIcon className="w-4 h-4 text-[var(--accent)] shrink-0 mr-2" />
                 <select
@@ -525,13 +539,40 @@ export function AICompanionPanel({
               <button
                 type="button"
                 disabled={busyAction !== null}
-                onClick={onDeleteHistory}
+                onClick={() => setConfirmDeleteOpen(true)}
                 className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:underline font-medium disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete AI history</span>
               </button>
             </div>
+
+            <Modal
+              open={confirmDeleteOpen}
+              onClose={() => setConfirmDeleteOpen(false)}
+              title="Delete AI history?"
+              subtitle="This permanently clears all oneUPONzero AI interventions and feedback for this conversation."
+            >
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setConfirmDeleteOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busyAction !== null}
+                  onClick={async () => {
+                    setConfirmDeleteOpen(false);
+                    await onDeleteHistory();
+                  }}
+                >
+                  Delete history
+                </Button>
+              </div>
+            </Modal>
 
             {showThresholds && settings && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
