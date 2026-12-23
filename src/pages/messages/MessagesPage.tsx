@@ -92,7 +92,7 @@ export function MessagesPage() {
     enabled: Boolean(user?.id),
   });
 
-  const activeConversationId = conversationId ?? conversations[0]?.id;
+  const activeConversationId = conversationId;
 
   const { data: activeConversation } = useQuery({
     queryKey: ['conversation', activeConversationId],
@@ -559,7 +559,7 @@ export function MessagesPage() {
                 <div className="flex items-center gap-3 min-w-0">
                   <Link
                     to="/messages"
-                    className="lg:hidden w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--ink-muted)]"
+                    className="lg:hidden shrink-0 w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
                     aria-label="All conversations"
                   >
                     <ArrowLeft className="w-4 h-4" />
