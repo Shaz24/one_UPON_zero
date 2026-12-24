@@ -192,6 +192,29 @@ export function MessagesPage() {
           setPartnerTyping(false);
         }, 2800);
       })
+      .on('broadcast', { event: 'new_message' }, ({ payload }) => {
+        const incoming = payload?.message as ChatMessage | undefined;
+        if (!incoming || incoming.sender_id === user.id) return;
+        setPartnerTyping(false);
+        queryClient.setQueryData<ChatMessage[]>(['messages', activeConversationId], (current = []) => {
+          if (current.some((m) => m.id === incoming.id)) return current;
+          return [...current, incoming];
+        });
+        queryClient.setQueryData<Conversation[]>(['conversations', user.id], (current) => {
+          if (!current) return current;
+          return current.map((c) =>
+            c.id === activeConversationId
+              ? {
+                  ...c,
+                  last_message_at: incoming.created_at,
+                  last_message_preview: incoming.content,
+                  last_message_sender_id: incoming.sender_id,
+                  message_count: (c.message_count ?? 0) + 1,
+                }
+              : c
+          );
+        });
+      })
       .subscribe();
 
     typingChannelRef.current = channel;
@@ -201,7 +224,7 @@ export function MessagesPage() {
       typingChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [activeConversationId, user?.id]);
+  }, [activeConversationId, user?.id, queryClient]);
 
   const emitTyping = () => {
     const channel = typingChannelRef.current;
@@ -280,7 +303,7 @@ export function MessagesPage() {
         content: text,
       });
     },
-    onMutate: async (text) => {
+    onMutate: (text) => {
       setSendError(null);
       const targetConvId = activeConversationId;
       if (!targetConvId || !user?.id) return null;
@@ -292,7 +315,6 @@ export function MessagesPage() {
       setDraft('');
       setShowJumpToLatest(false);
 
-      await queryClient.cancelQueries({ queryKey: ['messages', targetConvId] });
       const previousMessages =
         queryClient.getQueryData<ChatMessage[]>(['messages', targetConvId]) ?? [];
       const previousConversations = queryClient.getQueryData<Conversation[]>([
@@ -319,10 +341,12 @@ export function MessagesPage() {
           : undefined,
       };
 
+      // Update cache synchronously in the same frame so the message appears instantaneously
       queryClient.setQueryData<ChatMessage[]>(['messages', targetConvId], [
         ...previousMessages,
         optimisticMessage,
       ]);
+      void queryClient.cancelQueries({ queryKey: ['messages', targetConvId] });
 
       if (previousConversations) {
         queryClient.setQueryData<Conversation[]>(
@@ -351,8 +375,15 @@ export function MessagesPage() {
         return [...withoutTemp, savedMessage];
       });
 
-      void queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] });
-      void queryClient.invalidateQueries({ queryKey: ['conversation', targetConvId] });
+      // Broadcast saved message immediately so the receiver sees it in ~50-150ms without refetching
+      const channel = typingChannelRef.current;
+      if (channel && targetConvId === activeConversationId) {
+        void channel.send({
+          type: 'broadcast',
+          event: 'new_message',
+          payload: { message: savedMessage },
+        });
+      }
 
       // Run AI companion evaluation in the background so it never blocks message sending
       void evaluateMessageForAI(targetConvId)

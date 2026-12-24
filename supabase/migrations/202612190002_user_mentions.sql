@@ -55,7 +55,7 @@ begin
     return new;
   end if;
 
-  if v_actor_id is null or v_text = '' then
+  if v_actor_id is null or v_text = '' or position('@' in v_text) = 0 then
     return new;
   end if;
 

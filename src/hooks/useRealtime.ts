@@ -83,7 +83,17 @@ export function useRealtimeSubscriptions(
           table: 'messages',
           ...(activeConversationId ? { filter: `conversation_id=eq.${activeConversationId}` } : {}),
         },
-        () => {
+        (payload) => {
+          if (payload.eventType === 'INSERT' && activeConversationId) {
+            const insertedId = (payload.new as { id?: string } | null)?.id;
+            const cached = queryClient.getQueryData<Array<{ id: string }>>([
+              'messages',
+              activeConversationId,
+            ]);
+            if (insertedId && cached?.some((m) => m.id === insertedId)) {
+              return;
+            }
+          }
           queryClient.invalidateQueries({ queryKey: ['conversations', userId] });
           if (activeConversationId) {
             queryClient.invalidateQueries({ queryKey: ['messages', activeConversationId] });
