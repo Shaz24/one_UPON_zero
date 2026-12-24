@@ -79,7 +79,7 @@ const CHAT_STARTERS = [
 
 export function MessagesPage() {
   const { conversationId } = useParams<{ conversationId?: string }>();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { pushPopup } = useNotificationPopup();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -280,24 +280,101 @@ export function MessagesPage() {
         content: text,
       });
     },
-    onMutate: () => setSendError(null),
-    onSuccess: async () => {
+    onMutate: async (text) => {
+      setSendError(null);
+      const targetConvId = activeConversationId;
+      if (!targetConvId || !user?.id) return null;
+
+      const tempId = `temp-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+      const trimmed = text.trim();
+
       setDraft('');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['messages', activeConversationId] }),
-        queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] }),
-        queryClient.invalidateQueries({ queryKey: ['conversation', activeConversationId] }),
+      setShowJumpToLatest(false);
+
+      await queryClient.cancelQueries({ queryKey: ['messages', targetConvId] });
+      const previousMessages =
+        queryClient.getQueryData<ChatMessage[]>(['messages', targetConvId]) ?? [];
+      const previousConversations = queryClient.getQueryData<Conversation[]>([
+        'conversations',
+        user.id,
       ]);
-      if (activeConversationId) {
-        const evalRes = await evaluateMessageForAI(activeConversationId);
-        if (evalRes.intervened) {
-          queryClient.invalidateQueries({ queryKey: ['ai-interventions', activeConversationId] });
-          queryClient.invalidateQueries({ queryKey: ['ai-settings', activeConversationId] });
-          queryClient.invalidateQueries({ queryKey: ['ai-usage', activeConversationId] });
-        }
+
+      const optimisticMessage: ChatMessage = {
+        id: tempId,
+        conversation_id: targetConvId,
+        sender_id: user.id,
+        content: trimmed,
+        reply_to_message_id: null,
+        is_deleted: false,
+        created_at: nowIso,
+        updated_at: nowIso,
+        sender: profile
+          ? {
+              id: profile.id,
+              username: profile.username,
+              full_name: profile.full_name,
+              avatar_url: profile.avatar_url,
+            }
+          : undefined,
+      };
+
+      queryClient.setQueryData<ChatMessage[]>(['messages', targetConvId], [
+        ...previousMessages,
+        optimisticMessage,
+      ]);
+
+      if (previousConversations) {
+        queryClient.setQueryData<Conversation[]>(
+          ['conversations', user.id],
+          previousConversations.map((c) =>
+            c.id === targetConvId
+              ? {
+                  ...c,
+                  last_message_at: nowIso,
+                  last_message_preview: trimmed,
+                  last_message_sender_id: user.id,
+                  message_count: (c.message_count ?? 0) + 1,
+                }
+              : c
+          )
+        );
       }
+
+      return { targetConvId, tempId, previousMessages, previousConversations };
     },
-    onError: (err) => {
+    onSuccess: (savedMessage, _text, context) => {
+      const targetConvId = context?.targetConvId ?? savedMessage.conversation_id;
+      queryClient.setQueryData<ChatMessage[]>(['messages', targetConvId], (current = []) => {
+        const withoutTemp = current.filter((m) => m.id !== context?.tempId);
+        if (withoutTemp.some((m) => m.id === savedMessage.id)) return withoutTemp;
+        return [...withoutTemp, savedMessage];
+      });
+
+      void queryClient.invalidateQueries({ queryKey: ['conversations', user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ['conversation', targetConvId] });
+
+      // Run AI companion evaluation in the background so it never blocks message sending
+      void evaluateMessageForAI(targetConvId)
+        .then((evalRes) => {
+          if (evalRes.intervened) {
+            void queryClient.invalidateQueries({ queryKey: ['ai-interventions', targetConvId] });
+            void queryClient.invalidateQueries({ queryKey: ['ai-settings', targetConvId] });
+            void queryClient.invalidateQueries({ queryKey: ['ai-usage', targetConvId] });
+          }
+        })
+        .catch(() => {
+          // Non-fatal background check
+        });
+    },
+    onError: (err, text, context) => {
+      if (context?.targetConvId) {
+        queryClient.setQueryData(['messages', context.targetConvId], context.previousMessages);
+      }
+      if (context?.previousConversations && user?.id) {
+        queryClient.setQueryData(['conversations', user.id], context.previousConversations);
+      }
+      setDraft(text);
       setSendError(err instanceof Error ? err.message : 'Failed to send message.');
     },
   });
@@ -898,7 +975,9 @@ export function MessagesPage() {
                           </p>
                           <p className="font-mono text-[10px] text-[var(--ink-muted)] mt-1">
                             {isMine ? 'You' : msg.sender?.full_name ?? activePartner?.full_name} ·{' '}
-                            {formatRelativeTime(msg.created_at)}
+                            {msg.id.startsWith('temp-')
+                              ? 'Sending...'
+                              : formatRelativeTime(msg.created_at)}
                           </p>
                         </div>
                         </div>
