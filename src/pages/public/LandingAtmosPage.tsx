@@ -234,7 +234,7 @@ export function LandingAtmosPage() {
   const activePrompt = PREVIEW_PROMPTS[activePromptIdx];
 
   return (
-    <div className="min-h-dvh text-[var(--ink-primary)] relative overflow-x-hidden atmos-grid-bg">
+    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] relative overflow-x-hidden atmos-grid-bg">
       {!isConfigured && (
         <div className="relative z-40 bg-[var(--accent-soft)] border-b border-[var(--accent)]/25 px-4 py-2 text-center font-mono text-[12px]">
           Supabase not configured — add <code className="text-[var(--accent)]">VITE_SUPABASE_URL</code> &amp;{' '}
@@ -300,7 +300,7 @@ export function LandingAtmosPage() {
               mouseInteraction
               clickSwirl
             />
-            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[var(--bg-canvas)]/70 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[var(--bg-canvas)] to-transparent" />
           </div>
 
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 lg:px-6 pt-10 pb-16 lg:pt-14 lg:pb-24 flex flex-col items-center gap-12">

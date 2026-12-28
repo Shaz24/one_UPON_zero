@@ -282,7 +282,7 @@ export function PrivacyTermsPage() {
 
 export function NotFoundPage() {
   return (
-    <main className="relative z-10 min-h-screen observatory-backdrop flex flex-col items-center justify-center px-4 text-center gap-5 overflow-hidden">
+    <main className="min-h-screen observatory-backdrop flex flex-col items-center justify-center px-4 text-center gap-5 relative overflow-hidden">
       <img
         src="/images/hero-logo.png"
         alt="oneUPONzero"
