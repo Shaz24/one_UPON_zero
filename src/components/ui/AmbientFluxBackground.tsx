@@ -26,15 +26,15 @@ export function AmbientFluxBackground() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
       <FluxLines
-        colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
+        colors={isLight ? ['#EF4444', '#E11D48', '#B91C1C'] : ['#FB7185', '#EF4444', '#B91C1C']}
         lightMode={isLight}
-        glow={isLight ? 1.1 : 1.35}
-        rimWidth={0.18}
-        lineWidth={0.85}
-        shimmer={1.7}
+        glow={isLight ? 1.45 : 1.35}
+        rimWidth={isLight ? 0.22 : 0.18}
+        lineWidth={isLight ? 1.1 : 0.85}
+        shimmer={isLight ? 1.45 : 1.7}
         speed={0.22}
         scale={2.2}
-        opacity={isLight ? 0.12 : 0.18}
+        opacity={isLight ? 0.3 : 0.18}
         flowDirection="down"
         intro={false}
         clickSwirl={false}
