@@ -169,8 +169,8 @@ void main() {
 
   if (uLight > 0.5) {
     float chroma = max(tint.r, max(tint.g, tint.b)) - min(tint.r, min(tint.g, tint.b));
-    vec3 ink = mix(vec3(0.07, 0.07, 0.08), tint * 0.55, clamp(chroma * 1.6, 0.0, 1.0));
-    float cover = energy * uOpacity;
+    vec3 ink = mix(vec3(0.07, 0.07, 0.08), tint * 0.92, clamp(chroma * 1.6, 0.0, 1.0));
+    float cover = clamp(energy * uOpacity, 0.0, 1.0);
     outColor = uOpaque > 0.5 ? vec4(mix(uBackground, ink, cover), 1.0) : vec4(ink * cover, cover);
     return;
   }
