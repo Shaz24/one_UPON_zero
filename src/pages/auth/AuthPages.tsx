@@ -18,10 +18,8 @@ import {
   updatePassword,
 } from '../../services/auth.service';
 import { useAuth } from '../../contexts/AuthContext';
-import { useTheme } from '../../contexts/ThemeContext';
 import { Button, Card } from '../../components/ui/primitives';
 import { BrandLogo } from '../../components/ui/BrandLogo';
-import FluxLines from '../../components/ui/FluxLines';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -40,28 +38,10 @@ function AuthShell({
   subtitle: string;
   children: React.ReactNode;
 }) {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
   return (
-    <main className="min-h-screen observatory-backdrop text-[var(--ink-primary)] grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
+    <main className="relative z-10 min-h-screen observatory-backdrop text-[var(--ink-primary)] grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
       {/* Left Brand Observatory Panel (Desktop) */}
       <aside className="hidden lg:flex flex-col justify-between p-12 border-r border-[var(--border-hairline)] bg-[var(--bg-card)]/65 backdrop-blur-xl relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <FluxLines
-            colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
-            lightMode={isLight}
-            glow={isLight ? 1.25 : 1.65}
-            rimWidth={0.2}
-            lineWidth={1}
-            shimmer={1.6}
-            speed={0.35}
-            scale={1.85}
-            opacity={isLight ? 0.28 : 0.36}
-            flowDirection="down"
-            dpr={1.5}
-          />
-        </div>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#EF4444]/14 to-[#991B1B]/14 blur-3xl"

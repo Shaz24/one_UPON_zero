@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './contexts/AuthContext';
 import { NotificationPopupProvider } from './contexts/NotificationPopupContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { AmbientFluxBackground } from './components/ui/AmbientFluxBackground';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './routes/RouteGuards';
 
@@ -117,7 +118,7 @@ const queryClient = new QueryClient({
 
 function RouteFallback() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-surface text-on-surface">
+    <main className="relative z-10 min-h-screen flex items-center justify-center text-on-surface">
       <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
     </main>
   );
@@ -128,6 +129,7 @@ export function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <AmbientFluxBackground />
         <AuthProvider>
         <BrowserRouter>
           <NotificationPopupProvider>

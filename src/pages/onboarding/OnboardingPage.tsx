@@ -175,7 +175,7 @@ export function OnboardingPage() {
   };
 
   return (
-    <main className="min-h-screen observatory-backdrop text-[var(--ink-primary)] flex flex-col">
+    <main className="relative z-10 min-h-screen observatory-backdrop text-[var(--ink-primary)] flex flex-col">
       {/* Onboarding Glass Header */}
       <header className="sticky top-0 z-30 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-glass)] backdrop-blur-2xl">
         <div className="max-w-4xl mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-4">

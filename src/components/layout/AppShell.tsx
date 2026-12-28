@@ -29,7 +29,6 @@ import {
 import { listCommunities } from '../../services/community.service';
 import { Badge, Button, Card, UserAvatar } from '../ui/primitives';
 import { BrandLogo } from '../ui/BrandLogo';
-import FluxLines from '../ui/FluxLines';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { AIBotAvatar } from '../ai/AIBotAvatar';
 import { AIBotDockWidget } from '../ai/AIBotDockWidget';
@@ -335,27 +334,6 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-24 observatory-backdrop text-[var(--ink-primary)] relative overflow-x-hidden">
-      {/* Subtle Reactive Ambient FluxLines Backdrop */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
-        <FluxLines
-          colors={isLight ? ['#DC2626', '#E11D48', '#991B1B'] : ['#FB7185', '#EF4444', '#B91C1C']}
-          lightMode={isLight}
-          glow={isLight ? 1.15 : 1.4}
-          rimWidth={0.18}
-          lineWidth={0.85}
-          shimmer={1.7}
-          speed={0.28}
-          scale={2.2}
-          opacity={isLight ? 0.14 : 0.22}
-          flowDirection="down"
-          paused
-          intro={false}
-          clickSwirl={false}
-          mouseInteraction={false}
-          dpr={isCompactViewport ? 0.65 : 0.9}
-        />
-      </div>
-
       {/* Top Floating CardNav Header with all existing search, theme, notifications & profile actions */}
       <header className="sticky top-0 z-30 pt-2.5 sm:pt-3 px-3 sm:px-4 lg:px-6 pointer-events-none">
         <div className="pointer-events-auto">
